@@ -3,8 +3,8 @@ import { getEventsReport, getEventsByRoomReport } from './eventsService';
 
 export function useEvents() {
   const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [eventsByRoom, setEventsByRoom] = useState([]);
+  const [loading, setLoading] = useState(false);
 
   const fetchEvents = useCallback(async (desde, hasta) => {
     try {
@@ -27,12 +27,7 @@ export function useEvents() {
 
       const response = await getEventsByRoomReport(desde, hasta);
 
-      setEventsByRoom(
-        response.data.items.map((item, index) => ({
-          ...item,
-          id: index,
-        }))
-      );
+      setEventsByRoom(response.data.items);
     } catch (error) {
       console.error('Error cargando eventos por sala:', error);
       setEventsByRoom([]);

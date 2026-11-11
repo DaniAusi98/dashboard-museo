@@ -9,7 +9,7 @@ import esLocale from '@fullcalendar/core/locales/es';
 
 import CalendarToolbar from './CalendarToolbar';
 import { getCalendarEvents } from './calendarService';
-import ActivityPopover from './ActivityPopover';
+import CalendarEventPopover from './popovers/CalendarEventPopover';
 import ActivityTodayGrid from './ActivityTodayGrid';
 
 export default function MainCalendar() {
@@ -120,7 +120,7 @@ export default function MainCalendar() {
         />
       </Box>
 
-      <ActivityPopover
+      <CalendarEventPopover
         open={Boolean(anchorPosition)}
         position={anchorPosition}
         activity={selectedActivity}

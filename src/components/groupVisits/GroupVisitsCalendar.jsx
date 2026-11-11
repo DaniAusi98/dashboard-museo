@@ -7,7 +7,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 
 import CalendarToolbar from '../mainCalendar/CalendarToolbar';
-import GroupVisitPopover from './GroupVisitPopover';
+import GroupVisitsCalendarPopover from './popovers/GroupVisitsCalendarPopover';
 import { getGroupVisitsCalendar } from './groupVisitsService';
 export default function GroupVisitsCalendar({ onDateRangeChange }) {
   const calendarRef = useRef(null);
@@ -26,14 +26,22 @@ export default function GroupVisitsCalendar({ onDateRangeChange }) {
           fetchInfo.startStr,
           fetchInfo.endStr
         );
+
         onDateRangeChange(fetchInfo.startStr, fetchInfo.endStr);
-        const events = response.items.map((visit) => ({
+
+        const visitas = [
+          ...(response.visitasGuiadas ?? []),
+          ...(response.visitasAutoguiadas ?? []),
+        ];
+
+        const events = visitas.map((visit) => ({
           id: String(visit.id),
-          title: `${visit.titulo}`,
-          start: visit.horaInicio,
-          end: visit.horaFin,
+          title: visit.titulo,
+          start: visit.fechaInicio,
+          end: visit.fechaFin,
           visit,
         }));
+
         successCallback(events);
       } catch (error) {
         console.error('Error cargando visitas del calendario:', error);
@@ -98,7 +106,7 @@ export default function GroupVisitsCalendar({ onDateRangeChange }) {
           }}
         />
       </Box>
-      <GroupVisitPopover
+      <GroupVisitsCalendarPopover
         open={Boolean(anchorPosition)}
         position={anchorPosition}
         visit={selectedVisit}

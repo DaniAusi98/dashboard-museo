@@ -1,98 +1,153 @@
-import { Box, Typography } from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
-import { useMemo } from "react";
+import { Box, Typography } from '@mui/material';
+import { DataGrid } from '@mui/x-data-grid';
+import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+function getActivityDetailsPath(activity) {
+  if (!activity?.id) return null;
+
+  switch (activity.tipoActividad) {
+    case 'VisitaGrupalGuiada':
+      return `/groupVisits/${activity.id}`;
+
+    case 'VisitaGrupalAutoguiada':
+      return `/selfGuidedVisits/${activity.id}`;
+
+    case 'EventoActividadExterna':
+      return `/event-details/${activity.id}`;
+
+    case 'MuestraExposicionTemporal':
+      return `/exhibition-details/${activity.id}`;
+
+    case 'ActividadEducativa':
+      return `/education/activity-details/${activity.id}`;
+
+    default:
+      return null;
+  }
+}
+
+function getActivityTypeLabel(type) {
+  const labels = {
+    VisitaGrupalGuiada: 'Visita guiada',
+    VisitaGrupalAutoguiada: 'Visita autoguiada',
+    EventoActividadExterna: 'Evento externo',
+    ActividadEducativa: 'Actividad educativa',
+    MuestraExposicionTemporal: 'Muestra temporal',
+    EventoEspecial: 'Evento especial',
+  };
+
+  return labels[type] || type || '-';
+}
+
+function formatDate(value) {
+  if (!value) return '-';
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return '-';
+
+  return date.toLocaleDateString('es-AR');
+}
+
+function formatTime(value) {
+  if (!value) return '-';
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return '-';
+
+  return date.toLocaleTimeString('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
 
 export default function ActivityTodayGrid({ rows, loading }) {
-  const todayRows = useMemo(() => {
-    const today = new Date();
-    const todayKey = today.toISOString().slice(0, 10);
-
-    return rows.filter((row) => row.start.slice(0, 10) === todayKey);
-  }, [rows]);
+  const navigate = useNavigate();
 
   const columns = useMemo(
     () => [
       {
-        field: "actividad",
-        headerName: "Actividad",
-        flex: 1.5,
-        valueGetter: (_, row) => row.actividad.tipoActividad,
-      },
-      {
-        field: "horario",
-        headerName: "Horario",
-        width: 180,
-        valueGetter: (_, row) => {
-          const inicio = new Date(row.start).toLocaleTimeString("es-AR", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          });
-
-          const fin = new Date(row.end).toLocaleTimeString("es-AR", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          });
-
-          return `${inicio} - ${fin}`;
-        },
-      },
-      {
-        field: "cantidadPersonas",
-        headerName: "Personas",
+        field: 'fecha',
+        headerName: 'Fecha',
         width: 120,
-        type: "number",
-        valueGetter: (_, row) => row.actividad.cantidadPersonas,
+        valueGetter: (_, row) => formatDate(row.start),
       },
       {
-        field: "salas",
-        headerName: "Salas",
+        field: 'horario',
+        headerName: 'Horario',
+        width: 140,
+        valueGetter: (_, row) =>
+          `${formatTime(row.start)} - ${formatTime(row.end)}`,
+      },
+      {
+        field: 'actividad',
+        headerName: 'Actividad',
+        minWidth: 170,
+        flex: 1,
+        valueGetter: (_, row) =>
+          getActivityTypeLabel(row.actividad?.tipoActividad),
+      },
+      {
+        field: 'cantidadPersonas',
+        headerName: 'Personas',
+        width: 110,
+        type: 'number',
+        valueGetter: (_, row) => row.actividad?.cantidadPersonas ?? '-',
+      },
+      {
+        field: 'salas',
+        headerName: 'Salas',
+        minWidth: 220,
         flex: 1.5,
         valueGetter: (_, row) => {
           const salas = row.actividad?.salas;
 
-          if (!salas || salas.length === 0) return "-";
+          if (!salas?.length) return '-';
 
-          return salas.map((s) => s.nombreSala).join(", ");
-        },
-      },
-      {
-        field: "recursos",
-        headerName: "Recursos necesarios",
-        flex: 2,
-        valueGetter: (_, row) => {
-          const recursos = row.actividad?.recursos;
-
-          if (!recursos || recursos.length === 0) return "-";
-
-          return recursos
-            .map((r) => `${r.nombreRecurso} (${r.cantidadAsignada})`)
-            .join(", ");
+          return salas.map((sala) => sala.nombreSala).join(', ');
         },
       },
     ],
-    [],
+    []
   );
 
+  const handleRowClick = (params) => {
+    const path = getActivityDetailsPath(params.row.actividad);
+
+    if (path) {
+      navigate(path);
+    }
+  };
+
   return (
-    <Box sx={{ width: "100%", mt: 3 }}>
-      <Typography
-        variant="h6"
-        sx={{
-          mt: 4,
-          mb: 2,
-        }}
-      >
-        Actividades de hoy
+    <Box sx={{ width: '100%', mt: 3 }}>
+      <Typography variant="h6" sx={{ mt: 4, mb: 2 }}>
+        Actividades
       </Typography>
+
       <DataGrid
-        rows={todayRows}
+        rows={rows}
         columns={columns}
-        getRowId={(row) => row.id} // o el campo que tengas
+        getRowId={(row) => row.id}
+        onRowClick={handleRowClick}
         disableRowSelectionOnClick
         loading={loading}
         hideFooter
+        sx={{
+          '& .MuiDataGrid-row': {
+            cursor: 'pointer',
+          },
+          '& .MuiDataGrid-cell': {
+            lineHeight: 1.4,
+            py: 1.5,
+          },
+          '& .MuiDataGrid-columnHeaderTitle': {
+            fontWeight: 600,
+          },
+        }}
       />
     </Box>
   );

@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { Box, Typography } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 
@@ -125,6 +126,12 @@ export default function EducActivitiesDataGrid({
   rows,
   title = 'Actividades Educativas',
 }) {
+  const navigate = useNavigate();
+
+  const handleRowClick = (params) => {
+    navigate(`/education/activity-details/${params.row.id}`);
+  };
+
   return (
     <Box sx={{ width: '100%', mt: 3 }}>
       <Typography variant="h6" sx={{ mt: 4, mb: 2 }}>
@@ -135,6 +142,12 @@ export default function EducActivitiesDataGrid({
         rows={rows}
         columns={columns}
         getRowId={(row) => `${row.id}-${row.timeSlot.inicio}`}
+        onRowClick={handleRowClick}
+        sx={{
+          '& .MuiDataGrid-row': {
+            cursor: 'pointer',
+          },
+        }}
         disableRowSelectionOnClick
         autoHeight
         hideFooter

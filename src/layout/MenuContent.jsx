@@ -56,6 +56,11 @@ const educationListItems = [
     icon: <SchoolRoundedIcon />,
   },
   {
+    text: 'Guías',
+    path: '/guides',
+    icon: <GroupsRoundedIcon />,
+  },
+  {
     text: 'Disponibilidad de guías',
     path: '/guideAvailability',
     icon: <CalendarMonthRoundedIcon />,
@@ -71,6 +76,11 @@ const eventsListItems = [
   {
     text: 'Eventos',
     path: '/eventsActivities',
+    icon: <EventRoundedIcon />,
+  },
+  {
+    text: 'Exhibiciones',
+    path: '/exhibition',
     icon: <EventRoundedIcon />,
   },
   {
@@ -108,13 +118,16 @@ export default function MenuContent({ onNavigate }) {
 
   const isEducationMenu =
     location.pathname.startsWith('/education') ||
+    location.pathname.startsWith('/guides') ||
     location.pathname.startsWith('/guideAvailability') ||
     location.pathname.startsWith('/groupVisitConfiguration');
 
   const isEventsMenu =
     location.pathname.startsWith('/eventsActivities') ||
     location.pathname.startsWith('/eventProposal') ||
-    location.pathname.startsWith('/eventsCalendar');
+    location.pathname.startsWith('/eventsCalendar') ||
+    location.pathname.startsWith('/exhibition') ||
+    location.pathname.startsWith('/eventos');
 
   const listItems = isReportsMenu
     ? reportsListItems

@@ -12,6 +12,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import ReportPeriodFilter from '../report/ReportPeriodFilter';
 import EventsGrid from './EventsGrid';
 import EventsByRoomGrid from './EventByRoom';
+
 import { useEvents } from './useEvents';
 
 export default function EventsGridWrapper() {
@@ -25,7 +26,6 @@ export default function EventsGridWrapper() {
 
   useEffect(() => {
     const desde = fechaDesde.format('YYYY-MM-DD');
-
     const hasta = fechaHasta ? fechaHasta.format('YYYY-MM-DD') : null;
 
     fetchEvents(desde, hasta);

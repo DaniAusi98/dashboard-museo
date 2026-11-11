@@ -1,5 +1,6 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
+import { useNavigate } from 'react-router-dom';
 
 // Formatear fecha.
 function formatDate(value) {
@@ -69,6 +70,8 @@ const columns = [
 ];
 
 export default function EventsGrid({ rows, loading }) {
+  const navigate = useNavigate();
+
   // Adaptar los eventos al formato de filas del DataGrid.
   const filas = rows.map((evento) => {
     const inicio = evento.horario?.inicio;
@@ -77,22 +80,24 @@ export default function EventsGrid({ rows, loading }) {
     return {
       id: evento.id,
       fecha: formatDate(inicio),
-
       horario: inicio ? `${formatTime(inicio)} - ${formatTime(fin)} hs` : '-',
-
       tipoEvento: evento.tipoEvento || '-',
       titulo: evento.titulo || 'Sin título',
-
       salas:
         evento.salaDtos?.length > 0
           ? evento.salaDtos.map((sala) => sala.nombre).join(', ')
           : 'Sin salas',
-
       cantidadPersonas: evento.cantidadPersonas ?? '-',
-
       estadoActividad: evento.estado,
     };
   });
+
+  const handleRowClick = (params) => {
+    console.log('ID enviado al detalle:', params.id);
+    console.log('Fila completa:', params.row);
+
+    navigate(`/event-details/${params.id}`);
+  };
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -100,6 +105,7 @@ export default function EventsGrid({ rows, loading }) {
         rows={filas}
         columns={columns}
         loading={loading}
+        onRowClick={handleRowClick}
         disableRowSelectionOnClick
         autoHeight
         hideFooter
@@ -117,6 +123,10 @@ export default function EventsGrid({ rows, loading }) {
         }}
         sx={{
           border: 0,
+
+          '& .MuiDataGrid-row': {
+            cursor: 'pointer',
+          },
 
           '& .MuiDataGrid-cell': {
             display: 'flex',
@@ -162,7 +172,7 @@ export default function EventsGrid({ rows, loading }) {
           gap: 2,
         }}
       >
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Box
             sx={{
               width: 16,
@@ -177,7 +187,7 @@ export default function EventsGrid({ rows, loading }) {
           </Typography>
         </Stack>
 
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Box
             sx={{
               width: 16,
@@ -192,7 +202,7 @@ export default function EventsGrid({ rows, loading }) {
           </Typography>
         </Stack>
 
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Box
             sx={{
               width: 16,
