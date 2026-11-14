@@ -26,6 +26,7 @@ const EventDateConfiguration = ({
   onEventConfigurationChange,
   slotsNoDisponibles,
   salasIds,
+  consultarDisponibilidad,
 }) => {
   const [fechaInicio, setFechaInicio] = useState(null);
   const [horaInicio, setHoraInicio] = useState(null);
@@ -35,6 +36,7 @@ const EventDateConfiguration = ({
   const notifications = useNotifications();
 
   const [todoElDia, setTodoElDia] = useState(false);
+  const [validandoDisponibilidad, setValidandoDisponibilidad] = useState(false);
 
   // =========================================================
   // SELECT PRINCIPAL DE REPETICIÓN
@@ -71,6 +73,7 @@ const EventDateConfiguration = ({
 
     setFechaInicio(nuevaFechaInicio);
     setFechaFin(nuevaFechaInicio);
+    setTodoElDia(false);
 
     setHoraInicio(
       initialDates.horaInicio
@@ -131,7 +134,6 @@ const EventDateConfiguration = ({
     ];
 
     const nombreDia = diasSemana[diaSemana];
-
     const posicion = Math.ceil(diaDelMes / 7);
 
     const opciones = [
@@ -140,10 +142,6 @@ const EventDateConfiguration = ({
         label: `Cada mes el ${diaDelMes}`,
       },
     ];
-
-    // ---------------------------------------------------------
-    // PRIMERA, SEGUNDA, TERCERA O CUARTA APARICIÓN
-    // ---------------------------------------------------------
 
     if (posicion >= 1 && posicion <= 4) {
       const posiciones = {
@@ -158,10 +156,6 @@ const EventDateConfiguration = ({
         label: `Cada mes el ${posiciones[posicion]} ${nombreDia}`,
       });
     }
-
-    // ---------------------------------------------------------
-    // ÚLTIMA APARICIÓN DEL DÍA DE SEMANA
-    // ---------------------------------------------------------
 
     const siguienteSemana = fechaInicio.add(7, 'day');
 
@@ -202,10 +196,6 @@ const EventDateConfiguration = ({
       },
     ];
 
-    // ---------------------------------------------------------
-    // CADA SEMANA EL DÍA DE LA FECHA DE INICIO
-    // ---------------------------------------------------------
-
     const nombresDias = {
       0: 'domingo',
       1: 'lunes',
@@ -220,10 +210,6 @@ const EventDateConfiguration = ({
       value: 'weekly',
       label: `Cada semana el ${nombresDias[fechaInicio.day()]}`,
     });
-
-    // ---------------------------------------------------------
-    // OPCIONES MENSUALES
-    // ---------------------------------------------------------
 
     opciones.push(
       ...obtenerOpcionesMensuales().map((opcion) => {
@@ -253,10 +239,6 @@ const EventDateConfiguration = ({
       })
     );
 
-    // ---------------------------------------------------------
-    // PERSONALIZAR
-    // ---------------------------------------------------------
-
     opciones.push({
       value: 'custom',
       label: 'Personalizar',
@@ -271,10 +253,6 @@ const EventDateConfiguration = ({
 
   const handleRecurrenciaChange = (value) => {
     setRecurrencia(value);
-
-    // ---------------------------------------------------------
-    // NO SE REPITE
-    // ---------------------------------------------------------
 
     if (value === 'none') {
       setRecurrenceConfig((prev) => ({
@@ -291,10 +269,6 @@ const EventDateConfiguration = ({
       return;
     }
 
-    // ---------------------------------------------------------
-    // CADA DÍA
-    // ---------------------------------------------------------
-
     if (value === 'daily') {
       setRecurrenceConfig((prev) => ({
         ...prev,
@@ -306,10 +280,6 @@ const EventDateConfiguration = ({
 
       return;
     }
-
-    // ---------------------------------------------------------
-    // CADA SEMANA EL DÍA DE INICIO
-    // ---------------------------------------------------------
 
     if (value === 'weekly') {
       const diasSemana = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
@@ -325,10 +295,6 @@ const EventDateConfiguration = ({
       return;
     }
 
-    // ---------------------------------------------------------
-    // CADA MES EL DÍA DEL MES
-    // ---------------------------------------------------------
-
     if (value === 'monthly-day') {
       setRecurrenceConfig((prev) => ({
         ...prev,
@@ -340,10 +306,6 @@ const EventDateConfiguration = ({
 
       return;
     }
-
-    // ---------------------------------------------------------
-    // CADA MES EL N-ÉSIMO DÍA DE SEMANA
-    // ---------------------------------------------------------
 
     if (value === 'monthly-weekday') {
       setRecurrenceConfig((prev) => ({
@@ -357,10 +319,6 @@ const EventDateConfiguration = ({
       return;
     }
 
-    // ---------------------------------------------------------
-    // CADA MES EL ÚLTIMO DÍA DE SEMANA
-    // ---------------------------------------------------------
-
     if (value === 'monthly-last-weekday') {
       setRecurrenceConfig((prev) => ({
         ...prev,
@@ -372,10 +330,6 @@ const EventDateConfiguration = ({
 
       return;
     }
-
-    // ---------------------------------------------------------
-    // PERSONALIZAR
-    // ---------------------------------------------------------
 
     if (value === 'custom') {
       setRecurrenceConfig((prev) => ({
@@ -397,10 +351,6 @@ const EventDateConfiguration = ({
       return '';
     }
 
-    // =========================================================
-    // PRESETS
-    // =========================================================
-
     if (recurrencia === 'daily') {
       return 'FREQ=DAILY';
     }
@@ -417,7 +367,6 @@ const EventDateConfiguration = ({
 
     if (recurrencia === 'monthly-weekday') {
       const dia = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][fechaInicio.day()];
-
       const posicion = Math.ceil(fechaInicio.date() / 7);
 
       return `FREQ=MONTHLY;BYDAY=${posicion}${dia}`;
@@ -429,16 +378,8 @@ const EventDateConfiguration = ({
       return `FREQ=MONTHLY;BYDAY=-1${dia}`;
     }
 
-    // =========================================================
-    // PERSONALIZADA
-    // =========================================================
-
     if (recurrencia === 'custom') {
       const partes = [];
-
-      // -------------------------------------------------------
-      // FRECUENCIA
-      // -------------------------------------------------------
 
       switch (recurrenceConfig.tipo) {
         case 'daily':
@@ -457,17 +398,9 @@ const EventDateConfiguration = ({
           return '';
       }
 
-      // -------------------------------------------------------
-      // INTERVALO
-      // -------------------------------------------------------
-
       if (recurrenceConfig.intervalo > 1) {
         partes.push(`INTERVAL=${recurrenceConfig.intervalo}`);
       }
-
-      // -------------------------------------------------------
-      // SEMANAL
-      // -------------------------------------------------------
 
       if (recurrenceConfig.tipo === 'weekly') {
         const dias = recurrenceConfig.diasSemana;
@@ -477,10 +410,6 @@ const EventDateConfiguration = ({
         }
       }
 
-      // -------------------------------------------------------
-      // MENSUAL
-      // -------------------------------------------------------
-
       if (recurrenceConfig.tipo === 'monthly') {
         if (recurrenceConfig.tipoMensual === 'dayOfMonth') {
           partes.push(`BYMONTHDAY=${fechaInicio.date()}`);
@@ -488,9 +417,7 @@ const EventDateConfiguration = ({
 
         if (recurrenceConfig.tipoMensual === 'weekdayPosition') {
           const diasSemana = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-
           const codigoDia = diasSemana[fechaInicio.day()];
-
           const posicion = Math.ceil(fechaInicio.date() / 7);
 
           partes.push(`BYDAY=${posicion}${codigoDia}`);
@@ -498,16 +425,11 @@ const EventDateConfiguration = ({
 
         if (recurrenceConfig.tipoMensual === 'lastWeekday') {
           const diasSemana = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-
           const codigoDia = diasSemana[fechaInicio.day()];
 
           partes.push(`BYDAY=-1${codigoDia}`);
         }
       }
-
-      // -------------------------------------------------------
-      // FINALIZACIÓN POR FECHA
-      // -------------------------------------------------------
 
       if (
         recurrenceConfig.finalizacion === 'date' &&
@@ -515,10 +437,6 @@ const EventDateConfiguration = ({
       ) {
         partes.push(`UNTIL=${recurrenceConfig.fechaFin.format('YYYYMMDD')}`);
       }
-
-      // -------------------------------------------------------
-      // FINALIZACIÓN POR CANTIDAD
-      // -------------------------------------------------------
 
       if (
         recurrenceConfig.finalizacion === 'count' &&
@@ -534,13 +452,39 @@ const EventDateConfiguration = ({
   };
 
   // =========================================================
+  // BUSCAR UN SLOT EXACTO DE 30 MINUTOS
+  // =========================================================
+
+  const buscarSlot = (slots, inicio, fin) => {
+    return slots.find(
+      (slot) => dayjs(slot.inicio).isSame(inicio) && dayjs(slot.fin).isSame(fin)
+    );
+  };
+
+  // =========================================================
   // VALIDAR DISPONIBILIDAD
   // =========================================================
 
-  const validarDisponibilidad = () => {
-    if (!fechaInicio || !fechaFin || !horaInicio || !horaFin) {
+  const validarDisponibilidad = async () => {
+    if (!fechaInicio || !horaInicio || !horaFin) {
       notifications.error(
         'Las fechas y horarios seleccionados no son válidos.'
+      );
+
+      return false;
+    }
+
+    if (!todoElDia && !fechaFin) {
+      notifications.error('Debés seleccionar una fecha de inicio válida.');
+
+      return false;
+    }
+
+    const fechaFinal = todoElDia ? fechaFin : fechaInicio;
+
+    if (!fechaFinal || fechaFinal.isBefore(fechaInicio, 'day')) {
+      notifications.error(
+        'La fecha de finalización no puede ser anterior a la fecha de inicio.'
       );
 
       return false;
@@ -551,17 +495,12 @@ const EventDateConfiguration = ({
     );
 
     const finSeleccionado = dayjs(
-      `${fechaFin.format('YYYY-MM-DD')}T${horaFin.format('HH:mm')}`
+      `${fechaFinal.format('YYYY-MM-DD')}T${horaFin.format('HH:mm')}`
     );
 
-    // ---------------------------------------------------------
-    // VALIDAR QUE EL INTERVALO SEA CORRECTO
-    // ---------------------------------------------------------
-
-    if (!finSeleccionado.isAfter(inicioSeleccionado)) {
+    if (!todoElDia && !finSeleccionado.isAfter(inicioSeleccionado)) {
       notifications.error(
-        'Las fechas y horarios seleccionados no son válidos. ' +
-          'La fecha y hora de finalización debe ser posterior a la de inicio.',
+        'La fecha y hora de finalización debe ser posterior a la de inicio.',
         {
           autoHideDuration: 5000,
         }
@@ -570,64 +509,164 @@ const EventDateConfiguration = ({
       return false;
     }
 
-    // ---------------------------------------------------------
-    // BUSCAR SOLAPAMIENTOS
-    // ---------------------------------------------------------
+    if (!salasIds || salasIds.length === 0) {
+      notifications.error(
+        'Seleccioná al menos una sala para consultar disponibilidad.'
+      );
 
-    const conflictos = (slotsNoDisponibles ?? []).filter((slot) => {
-      if (!slot.inicio || !slot.fin) {
+      return false;
+    }
+
+    if (typeof consultarDisponibilidad !== 'function') {
+      notifications.error('No se pudo consultar la disponibilidad.');
+
+      return false;
+    }
+
+    try {
+      setValidandoDisponibilidad(true);
+
+      const fechaDesde = fechaInicio.format('YYYY-MM-DD');
+
+      // La fecha hasta se envía como límite exclusivo.
+      // Por eso sumamos un día para incluir la fecha final completa.
+      const fechaHasta = fechaFinal.add(1, 'day').format('YYYY-MM-DD');
+
+      const slots = await consultarDisponibilidad(fechaDesde, fechaHasta);
+
+      if (!Array.isArray(slots) || slots.length === 0) {
+        notifications.error(
+          'No hay información de disponibilidad para las fechas seleccionadas.'
+        );
+
         return false;
       }
 
-      const inicioSlot = dayjs(slot.inicio);
-      const finSlot = dayjs(slot.fin);
+      let conflicto = null;
 
-      return (
-        inicioSeleccionado.isBefore(finSlot) &&
-        finSeleccionado.isAfter(inicioSlot)
-      );
-    });
+      // ---------------------------------------------------------
+      // TODO EL DÍA
+      // Comprueba todas las franjas operativas de cada día hábil.
+      // ---------------------------------------------------------
 
-    if (conflictos.length === 0) {
-      return true;
-    }
+      if (todoElDia) {
+        let fecha = fechaInicio.startOf('day');
+        const ultimaFecha = fechaFinal.startOf('day');
 
-    // ---------------------------------------------------------
-    // MOSTRAR CONFLICTOS
-    // ---------------------------------------------------------
+        while (
+          fecha.isBefore(ultimaFecha) ||
+          fecha.isSame(ultimaFecha, 'day')
+        ) {
+          // El calendario no trabaja sábados ni domingos.
+          if (fecha.day() !== 0 && fecha.day() !== 6) {
+            for (let hora = 8; hora < 21; hora++) {
+              for (const minuto of [0, 30]) {
+                const inicioSlot = fecha.hour(hora).minute(minuto).second(0);
 
-    const conflicto = conflictos[0];
+                const finSlot = inicioSlot.add(30, 'minute');
 
-    const inicioConflicto = dayjs(conflicto.inicio);
-    const finConflicto = dayjs(conflicto.fin);
+                const slot = buscarSlot(slots, inicioSlot, finSlot);
 
-    const fechaConflicto = inicioConflicto.format('DD/MM/YYYY');
+                if (!slot || slot.disponible !== true) {
+                  conflicto = {
+                    inicio: inicioSlot,
+                    fin: finSlot,
+                    mensaje:
+                      slot?.mensaje ||
+                      'La franja no está disponible o no tiene información.',
+                  };
 
-    const horarioConflicto = `${inicioConflicto.format(
-      'HH:mm'
-    )} - ${finConflicto.format('HH:mm')}`;
+                  break;
+                }
+              }
 
-    const mensajeConflicto =
-      conflicto.mensaje || 'Existe un período no disponible.';
+              if (conflicto) {
+                break;
+              }
+            }
+          }
 
-    notifications.error(
-      `Las fechas y horarios seleccionados no son válidos. ` +
-        `Conflicto el ${fechaConflicto}, de ${horarioConflicto}. ` +
-        `${mensajeConflicto}`,
-      {
-        autoHideDuration: 7000,
+          if (conflicto) {
+            break;
+          }
+
+          fecha = fecha.add(1, 'day');
+        }
+      } else {
+        // -------------------------------------------------------
+        // HORARIO NORMAL
+        // Comprueba cada slot de 30 minutos del intervalo.
+        // -------------------------------------------------------
+
+        if (
+          inicioSeleccionado.minute() % 30 !== 0 ||
+          finSeleccionado.minute() % 30 !== 0
+        ) {
+          notifications.error(
+            'Los horarios deben comenzar y finalizar en intervalos de 30 minutos.'
+          );
+
+          return false;
+        }
+
+        let cursor = inicioSeleccionado;
+
+        while (cursor.isBefore(finSeleccionado)) {
+          const siguiente = cursor.add(30, 'minute');
+
+          const slot = buscarSlot(slots, cursor, siguiente);
+
+          if (!slot || slot.disponible !== true) {
+            conflicto = {
+              inicio: cursor,
+              fin: siguiente,
+              mensaje:
+                slot?.mensaje ||
+                'La franja no está disponible o no tiene información.',
+            };
+
+            break;
+          }
+
+          cursor = siguiente;
+        }
       }
-    );
 
-    return false;
+      if (conflicto) {
+        notifications.error(
+          `El período seleccionado no está disponible. ` +
+            `Conflicto el ${conflicto.inicio.format('DD/MM/YYYY')}, ` +
+            `de ${conflicto.inicio.format('HH:mm')} a ${conflicto.fin.format(
+              'HH:mm'
+            )}. ${conflicto.mensaje}`,
+          {
+            autoHideDuration: 7000,
+          }
+        );
+
+        return false;
+      }
+
+      return true;
+    } catch (error) {
+      console.error('Error al validar disponibilidad:', error);
+
+      notifications.error(
+        'No se pudo consultar la disponibilidad. Intentá nuevamente.'
+      );
+
+      return false;
+    } finally {
+      setValidandoDisponibilidad(false);
+    }
   };
 
   // =========================================================
   // GUARDAR CONFIGURACIÓN
   // =========================================================
 
-  const guardarConfiguracion = () => {
-    const disponible = validarDisponibilidad();
+  const guardarConfiguracion = async () => {
+    const disponible = await validarDisponibilidad();
 
     if (!disponible) {
       return;
@@ -655,7 +694,7 @@ const EventDateConfiguration = ({
   // =========================================================
 
   return (
-    <Box>
+    <Box sx={{ pt: 2 }}>
       {/* =====================================================
           FECHAS Y HORARIOS
       ===================================================== */}
@@ -675,9 +714,20 @@ const EventDateConfiguration = ({
 
         <DatePicker
           label="Fecha de inicio"
+          format="DD/MM/YYYY"
           value={fechaInicio}
           onChange={(newValue) => {
             setFechaInicio(newValue);
+
+            if (!todoElDia) {
+              setFechaFin(newValue);
+            } else if (
+              fechaFin &&
+              newValue &&
+              fechaFin.isBefore(newValue, 'day')
+            ) {
+              setFechaFin(newValue);
+            }
           }}
           sx={{
             width: {
@@ -744,26 +794,30 @@ const EventDateConfiguration = ({
           />
         )}
 
-        {/* FECHA FIN */}
+        {/* FECHA FIN: SOLAMENTE TODO EL DÍA */}
 
-        <DatePicker
-          label="Fecha de fin"
-          value={fechaFin}
-          onChange={(newValue) => {
-            setFechaFin(newValue);
-          }}
-          sx={{
-            width: {
-              xs: '100%',
-              sm: 212,
-            },
-          }}
-          slotProps={{
-            textField: {
-              fullWidth: true,
-            },
-          }}
-        />
+        {todoElDia && (
+          <DatePicker
+            label="Fecha de fin"
+            format="DD/MM/YYYY"
+            value={fechaFin}
+            minDate={fechaInicio ?? undefined}
+            onChange={(newValue) => {
+              setFechaFin(newValue);
+            }}
+            sx={{
+              width: {
+                xs: '100%',
+                sm: 212,
+              },
+            }}
+            slotProps={{
+              textField: {
+                fullWidth: true,
+              },
+            }}
+          />
+        )}
       </Stack>
 
       {/* =====================================================
@@ -779,10 +833,10 @@ const EventDateConfiguration = ({
                 const checked = event.target.checked;
 
                 setTodoElDia(checked);
+                setFechaFin(fechaInicio);
 
                 if (checked) {
                   setHoraInicio(dayjs('2000-01-01T00:00'));
-
                   setHoraFin(dayjs('2000-01-01T23:59'));
                 } else {
                   const { horaInicio, horaFin } = obtenerHorarioPorDefecto();
@@ -826,9 +880,7 @@ const EventDateConfiguration = ({
 
       {recurrencia === 'custom' && (
         <>
-          {/* =================================================
-              INTERVALO + TIPO
-          ================================================= */}
+          {/* INTERVALO + TIPO */}
 
           <Stack
             direction="row"
@@ -879,17 +931,13 @@ const EventDateConfiguration = ({
                 }}
               >
                 <MenuItem value="daily">Día</MenuItem>
-
                 <MenuItem value="weekly">Semana</MenuItem>
-
                 <MenuItem value="monthly">Mes</MenuItem>
               </Select>
             </FormControl>
           </Stack>
 
-          {/* =================================================
-              CONFIGURACIÓN SEMANAL
-          ================================================= */}
+          {/* CONFIGURACIÓN SEMANAL */}
 
           {recurrenceConfig.tipo === 'weekly' && (
             <Box sx={{ mt: 2 }}>
@@ -904,25 +952,17 @@ const EventDateConfiguration = ({
                 aria-label="Días de la semana"
               >
                 <ToggleButton value="MO">L</ToggleButton>
-
                 <ToggleButton value="TU">M</ToggleButton>
-
                 <ToggleButton value="WE">X</ToggleButton>
-
                 <ToggleButton value="TH">J</ToggleButton>
-
                 <ToggleButton value="FR">V</ToggleButton>
-
                 <ToggleButton value="SA">S</ToggleButton>
-
                 <ToggleButton value="SU">D</ToggleButton>
               </ToggleButtonGroup>
             </Box>
           )}
 
-          {/* =================================================
-              CONFIGURACIÓN MENSUAL
-          ================================================= */}
+          {/* CONFIGURACIÓN MENSUAL */}
 
           {recurrenceConfig.tipo === 'monthly' && (
             <Box sx={{ mt: 2 }}>
@@ -952,9 +992,7 @@ const EventDateConfiguration = ({
             </Box>
           )}
 
-          {/* =================================================
-              FINALIZACIÓN
-          ================================================= */}
+          {/* FINALIZACIÓN */}
 
           <Box sx={{ mt: 2 }}>
             <Typography variant="subtitle2" sx={{ mb: 1 }}>
@@ -1006,6 +1044,7 @@ const EventDateConfiguration = ({
                 />
 
                 <DatePicker
+                  format="DD/MM/YYYY"
                   value={recurrenceConfig.fechaFin}
                   onChange={(newValue) => {
                     setRecurrenceConfig((prev) => ({
@@ -1088,8 +1127,12 @@ const EventDateConfiguration = ({
           justifyContent: 'flex-end',
         }}
       >
-        <Button variant="contained" onClick={guardarConfiguracion}>
-          Guardar
+        <Button
+          variant="contained"
+          onClick={guardarConfiguracion}
+          disabled={validandoDisponibilidad}
+        >
+          {validandoDisponibilidad ? 'Validando...' : 'Guardar'}
         </Button>
       </Box>
     </Box>

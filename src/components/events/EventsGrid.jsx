@@ -1,6 +1,8 @@
-import { Box, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography, Button } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router-dom';
+import EventRepeatIcon from '@mui/icons-material/EventRepeat';
+import { IconButton } from '@mui/material';
 
 // Formatear fecha.
 function formatDate(value) {
@@ -32,43 +34,6 @@ function formatTime(value) {
   });
 }
 
-// Columnas del DataGrid.
-const columns = [
-  {
-    field: 'fecha',
-    headerName: 'Fecha',
-    width: 120,
-  },
-  {
-    field: 'horario',
-    headerName: 'Horario',
-    width: 140,
-  },
-  {
-    field: 'tipoEvento',
-    headerName: 'Tipo',
-    width: 140,
-  },
-  {
-    field: 'titulo',
-    headerName: 'Título',
-    flex: 1.5,
-    minWidth: 220,
-  },
-  {
-    field: 'salas',
-    headerName: 'Salas',
-    flex: 1.2,
-    minWidth: 180,
-  },
-  {
-    field: 'cantidadPersonas',
-    headerName: 'Cantidad de personas',
-    width: 160,
-    type: 'number',
-  },
-];
-
 export default function EventsGrid({ rows, loading }) {
   const navigate = useNavigate();
 
@@ -92,10 +57,64 @@ export default function EventsGrid({ rows, loading }) {
     };
   });
 
-  const handleRowClick = (params) => {
-    console.log('ID enviado al detalle:', params.id);
-    console.log('Fila completa:', params.row);
+  // Columnas del DataGrid.
+  const columns = [
+    {
+      field: 'fecha',
+      headerName: 'Fecha',
+      width: 120,
+    },
+    {
+      field: 'horario',
+      headerName: 'Horario',
+      width: 140,
+    },
+    {
+      field: 'tipoEvento',
+      headerName: 'Tipo',
+      width: 140,
+    },
+    {
+      field: 'titulo',
+      headerName: 'Título',
+      flex: 1.5,
+      minWidth: 220,
+    },
+    {
+      field: 'salas',
+      headerName: 'Salas',
+      flex: 1.2,
+      minWidth: 180,
+    },
+    {
+      field: 'cantidadPersonas',
+      headerName: 'Cantidad de personas',
+      width: 160,
+      type: 'number',
+    },
+    {
+      field: 'acciones',
+      headerName: 'Acciones',
+      width: 150,
+      sortable: false,
+      filterable: false,
+      renderCell: (params) => (
+        <IconButton
+          size="small"
+          color="primary"
+          onClick={(event) => {
+            event.stopPropagation();
+            navigate(`/events/${params.row.id}/reprogramar`);
+          }}
+          title="Reprogramar evento"
+        >
+          <EventRepeatIcon />
+        </IconButton>
+      ),
+    },
+  ];
 
+  const handleRowClick = (params) => {
     navigate(`/event-details/${params.id}`);
   };
 

@@ -25,87 +25,62 @@ import { API_URL } from '../../services/api';
 import ImageUpload from '../ImageUpload';
 import useNotifications from '../../components/hooks/notification/useNotifications';
 
-// --------------------------------------------------
-// VALIDACIÓN
-// --------------------------------------------------
-
 const schema = z.object({
   muestraId: z.string().min(1),
-
   nombreResponsable: z.string(),
   telefonoResponsable: z.string(),
   emailResponsable: z.string(),
   tituloPropuesta: z.string(),
-
   publico: z.string().trim().min(1, 'Ingresá el público destinatario'),
-
   descripcionMuestra: z.string().trim().min(1, 'Ingresá la descripción'),
-
   fundamentacionMuestra: z.string().trim().min(1, 'Ingresá la fundamentación'),
-
   institucion: z.string(),
-
   emailInstitucion: z
     .string()
     .refine(
       (valor) => !valor.trim() || z.string().email().safeParse(valor).success,
       'Ingresá un correo electrónico válido'
     ),
-
   requiereDifusion: z.boolean(),
   solicitarAsistenciaDifusion: z.boolean(),
-
   horario: z.object({
     inicio: z.string(),
     fin: z.string(),
   }),
-
   logisticaMuestraTemporal: z.object({
     fechaMontaje: z.string(),
     fechaMontajeHasta: z.string(),
     fechaDesmontaje: z.string(),
     fechaDesmontajeHasta: z.string(),
   }),
-
   salasIds: z.array(z.string()),
   urlImagenes: z.array(z.string()),
   imagenes: z.array(z.instanceof(File)),
 });
 
-// --------------------------------------------------
-// VALORES INICIALES
-// --------------------------------------------------
-
 const valoresIniciales = {
   muestraId: '',
-
   nombreResponsable: '',
   telefonoResponsable: '',
   emailResponsable: '',
   tituloPropuesta: '',
-
   publico: '',
   descripcionMuestra: '',
   fundamentacionMuestra: '',
-
   institucion: '',
   emailInstitucion: '',
-
   requiereDifusion: false,
   solicitarAsistenciaDifusion: false,
-
   horario: {
     inicio: '',
     fin: '',
   },
-
   logisticaMuestraTemporal: {
     fechaMontaje: '',
     fechaMontajeHasta: '',
     fechaDesmontaje: '',
     fechaDesmontajeHasta: '',
   },
-
   salasIds: [],
   urlImagenes: [],
   imagenes: [],
@@ -114,12 +89,12 @@ const valoresIniciales = {
 const formatearFecha = (fecha) => {
   if (!fecha) return 'No especificada';
 
-  return dayjs(fecha).format('DD/MM/YYYY HH:mm');
-};
+  const fechaFormateada = dayjs(fecha);
 
-// --------------------------------------------------
-// COMPONENTE
-// --------------------------------------------------
+  if (!fechaFormateada.isValid()) return 'No especificada';
+
+  return fechaFormateada.format('DD/MM/YYYY HH:mm');
+};
 
 export default function CompletarMuestraTemporal() {
   const { id } = useParams();
@@ -130,7 +105,6 @@ export default function CompletarMuestraTemporal() {
   const [guardando, setGuardando] = useState(false);
   const [errorCarga, setErrorCarga] = useState(false);
   const [exito, setExito] = useState(false);
-
   const [salas, setSalas] = useState([]);
 
   const {
@@ -149,10 +123,6 @@ export default function CompletarMuestraTemporal() {
   });
 
   const muestra = watch();
-
-  // --------------------------------------------------
-  // CARGAR MUESTRA
-  // --------------------------------------------------
 
   useEffect(() => {
     const obtenerMuestra = async () => {
@@ -176,40 +146,30 @@ export default function CompletarMuestraTemporal() {
 
         reset({
           muestraId: data.muestraId ?? '',
-
           nombreResponsable: data.nombreApellidoResponsable ?? '',
           telefonoResponsable: data.telefonoResponsable?.valor ?? '',
           emailResponsable: data.emailResponsable?.valor ?? '',
           tituloPropuesta: data.tituloPropuesta ?? '',
-
           publico: data.publico ?? '',
           descripcionMuestra: data.descripcionMuestra ?? '',
           fundamentacionMuestra: data.fundamentacionMuestra ?? '',
-
           institucion: data.institucion ?? '',
           emailInstitucion: data.emailInstitucion?.valor ?? '',
-
           requiereDifusion: data.requiereDifusion ?? false,
           solicitarAsistenciaDifusion: data.solicitaFlyer ?? false,
-
           horario: {
             inicio: data.horario?.inicio ?? '',
             fin: data.horario?.fin ?? '',
           },
-
           logisticaMuestraTemporal: {
             fechaMontaje: data.logisticaMuestraTemporal?.fechaMontaje ?? '',
-
             fechaMontajeHasta:
               data.logisticaMuestraTemporal?.fechaMontajeHasta ?? '',
-
             fechaDesmontaje:
               data.logisticaMuestraTemporal?.fechaDesmontaje ?? '',
-
             fechaDesmontajeHasta:
               data.logisticaMuestraTemporal?.fechaDesmontajeHasta ?? '',
           },
-
           salasIds: data.salaDtos?.map((sala) => sala.id) ?? [],
           urlImagenes: data.urlImagenes ?? [],
           imagenes: [],
@@ -229,10 +189,6 @@ export default function CompletarMuestraTemporal() {
     }
   }, [id, reset, trigger, notificarError]);
 
-  // --------------------------------------------------
-  // ENVIAR FORMULARIO
-  // --------------------------------------------------
-
   const onSubmit = async (data) => {
     try {
       setGuardando(true);
@@ -241,13 +197,11 @@ export default function CompletarMuestraTemporal() {
 
       formData.append('MuestraId', data.muestraId);
 
-      // Datos cargados por Dirección
       formData.append('NombreResponsable', data.nombreResponsable);
       formData.append('TelefonoResponsable', data.telefonoResponsable);
       formData.append('EmailResponsable', data.emailResponsable);
       formData.append('TituloPropuesta', data.tituloPropuesta);
 
-      // Información completada por el responsable
       formData.append('Publico', data.publico);
       formData.append('DescripcionMuestra', data.descripcionMuestra);
       formData.append('FundamentacionMuestra', data.fundamentacionMuestra);
@@ -259,7 +213,6 @@ export default function CompletarMuestraTemporal() {
         String(data.solicitarAsistenciaDifusion)
       );
 
-      // Campos opcionales
       if (data.institucion.trim()) {
         formData.append('Institucion', data.institucion.trim());
       }
@@ -268,7 +221,6 @@ export default function CompletarMuestraTemporal() {
         formData.append('EmailInstitucion', data.emailInstitucion.trim());
       }
 
-      // Logística
       formData.append(
         'LogisticaMuestraTemporal.FechaMontaje',
         data.logisticaMuestraTemporal.fechaMontaje
@@ -289,17 +241,14 @@ export default function CompletarMuestraTemporal() {
         data.logisticaMuestraTemporal.fechaDesmontajeHasta
       );
 
-      // Salas
       data.salasIds.forEach((salaId) => {
         formData.append('SalasIds', salaId);
       });
 
-      // Imágenes existentes conservadas
       data.urlImagenes.forEach((url) => {
         formData.append('UrlImagenes', url);
       });
 
-      // Imágenes nuevas
       data.imagenes.forEach((imagen) => {
         formData.append('imagenes', imagen);
       });
@@ -320,7 +269,6 @@ export default function CompletarMuestraTemporal() {
         );
       }
 
-      // Limpiar todos los campos y bloquear el formulario
       reset(valoresIniciales);
       setSalas([]);
       setExito(true);
@@ -332,10 +280,6 @@ export default function CompletarMuestraTemporal() {
       setGuardando(false);
     }
   };
-
-  // --------------------------------------------------
-  // CARGANDO
-  // --------------------------------------------------
 
   if (cargando) {
     return (
@@ -352,10 +296,6 @@ export default function CompletarMuestraTemporal() {
     );
   }
 
-  // --------------------------------------------------
-  // ERROR DE CARGA
-  // --------------------------------------------------
-
   if (errorCarga) {
     return (
       <Box sx={{ maxWidth: 700, mx: 'auto', mt: 4 }}>
@@ -365,10 +305,6 @@ export default function CompletarMuestraTemporal() {
       </Box>
     );
   }
-
-  // --------------------------------------------------
-  // FORMULARIO
-  // --------------------------------------------------
 
   return (
     <Box sx={{ maxWidth: 1000, mx: 'auto', p: 2 }}>
@@ -389,14 +325,13 @@ export default function CompletarMuestraTemporal() {
 
             <Divider />
 
-            {/* DATOS DE LA PROPUESTA */}
-
             <Typography variant="h6">Datos de la propuesta</Typography>
 
             <Typography variant="body2" color="text.secondary">
               Los siguientes datos corresponden a lo acordado previamente con la
               Dirección del Museo para la realización de la muestra.
             </Typography>
+
             <Typography variant="body2" color="text.secondary">
               En caso de que haya algún error en estos datos, por favor
               contactate con la Dirección del Museo para que puedan corregirlo
@@ -407,7 +342,6 @@ export default function CompletarMuestraTemporal() {
               label="Título de la muestra"
               fullWidth
               value={muestra.tituloPropuesta}
-              slotProps={{ input: { readOnly: true } }}
               disabled
             />
 
@@ -416,7 +350,6 @@ export default function CompletarMuestraTemporal() {
                 label="Nombre del responsable"
                 fullWidth
                 value={muestra.nombreResponsable}
-                slotProps={{ input: { readOnly: true } }}
                 disabled
               />
 
@@ -424,7 +357,6 @@ export default function CompletarMuestraTemporal() {
                 label="Teléfono"
                 fullWidth
                 value={muestra.telefonoResponsable}
-                slotProps={{ input: { readOnly: true } }}
                 disabled
               />
             </Stack>
@@ -433,36 +365,44 @@ export default function CompletarMuestraTemporal() {
               label="Correo electrónico"
               fullWidth
               value={muestra.emailResponsable}
-              slotProps={{ input: { readOnly: true } }}
               disabled
             />
 
-            {/* FECHAS DE EXPOSICIÓN */}
+            <Divider />
 
-            <Typography variant="h6">Fechas de exposición</Typography>
+            <Typography variant="h6">Período de exposición</Typography>
+
+            <Typography variant="body2" color="text.secondary">
+              Estas son las fechas y horarios previstos para la exposición de la
+              muestra.
+            </Typography>
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField
                 label="Inicio"
                 fullWidth
                 value={formatearFecha(muestra.horario?.inicio)}
-                slotProps={{ input: { readOnly: true } }}
                 disabled
               />
 
               <TextField
-                label="Fin"
+                label="Finalización"
                 fullWidth
                 value={formatearFecha(muestra.horario?.fin)}
-                slotProps={{ input: { readOnly: true } }}
                 disabled
               />
             </Stack>
 
-            {/* LOGÍSTICA */}
+            <Divider />
 
             <Typography variant="h6">
               Logística de montaje y desmontaje
+            </Typography>
+
+            <Typography variant="body2" color="text.secondary">
+              Estos son los períodos acordados para realizar las tareas de
+              montaje y desmontaje de la muestra. Los horarios se muestran en
+              formato de 24 horas.
             </Typography>
 
             <Stack spacing={2}>
@@ -470,52 +410,50 @@ export default function CompletarMuestraTemporal() {
 
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                 <TextField
-                  label="Desde"
+                  label="Inicio"
                   fullWidth
                   value={formatearFecha(
                     muestra.logisticaMuestraTemporal?.fechaMontaje
                   )}
-                  slotProps={{ input: { readOnly: true } }}
                   disabled
                 />
 
                 <TextField
-                  label="Hasta"
+                  label="Finalización"
                   fullWidth
                   value={formatearFecha(
                     muestra.logisticaMuestraTemporal?.fechaMontajeHasta
                   )}
-                  slotProps={{ input: { readOnly: true } }}
                   disabled
                 />
               </Stack>
 
-              <Typography fontWeight="medium">Desmontaje</Typography>
+              <Typography fontWeight="medium" sx={{ mt: 1 }}>
+                Desmontaje
+              </Typography>
 
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                 <TextField
-                  label="Desde"
+                  label="Inicio"
                   fullWidth
                   value={formatearFecha(
                     muestra.logisticaMuestraTemporal?.fechaDesmontaje
                   )}
-                  slotProps={{ input: { readOnly: true } }}
                   disabled
                 />
 
                 <TextField
-                  label="Hasta"
+                  label="Finalización"
                   fullWidth
                   value={formatearFecha(
                     muestra.logisticaMuestraTemporal?.fechaDesmontajeHasta
                   )}
-                  slotProps={{ input: { readOnly: true } }}
                   disabled
                 />
               </Stack>
             </Stack>
 
-            {/* SALAS */}
+            <Divider />
 
             <Typography variant="h6">Salas asignadas</Typography>
 
@@ -526,7 +464,6 @@ export default function CompletarMuestraTemporal() {
                     key={sala.id}
                     value={sala.nombre}
                     fullWidth
-                    slotProps={{ input: { readOnly: true } }}
                     disabled
                   />
                 ))
@@ -538,8 +475,6 @@ export default function CompletarMuestraTemporal() {
             </Stack>
 
             <Divider />
-
-            {/* INFORMACIÓN DE LA MUESTRA */}
 
             <Typography variant="h6">Información de la muestra</Typography>
 
@@ -578,8 +513,6 @@ export default function CompletarMuestraTemporal() {
 
             <Divider />
 
-            {/* INSTITUCIÓN */}
-
             <Typography variant="h6">Institución</Typography>
 
             <TextField
@@ -598,8 +531,6 @@ export default function CompletarMuestraTemporal() {
               helperText={errors.emailInstitucion?.message}
               disabled={exito}
             />
-
-            {/* DIFUSIÓN */}
 
             <Typography variant="h6">Difusión</Typography>
 
@@ -639,8 +570,6 @@ export default function CompletarMuestraTemporal() {
 
             <Divider />
 
-            {/* IMÁGENES */}
-
             <Typography variant="h6">Imágenes de la muestra</Typography>
 
             {!exito && (
@@ -676,8 +605,6 @@ export default function CompletarMuestraTemporal() {
                 )}
               />
             )}
-
-            {/* ENVIAR */}
 
             <Button
               type="button"

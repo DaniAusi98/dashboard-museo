@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
-import { Box } from '@mui/material';
+import { Box, Button, Stack, IconButton } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
+import EventRepeatIcon from '@mui/icons-material/EventRepeat';
 
 // Formatear fecha y hora.
 function formatDateTime(value) {
@@ -20,43 +21,6 @@ function formatDateTime(value) {
   });
 }
 
-const columns = [
-  {
-    field: 'desde',
-    headerName: 'Desde',
-    width: 180,
-  },
-  {
-    field: 'hasta',
-    headerName: 'Hasta',
-    width: 180,
-  },
-  {
-    field: 'titulo',
-    headerName: 'Título',
-    flex: 1.5,
-    minWidth: 220,
-  },
-  {
-    field: 'responsable',
-    headerName: 'Responsable',
-    flex: 1.2,
-    minWidth: 190,
-  },
-  {
-    field: 'institucion',
-    headerName: 'Institución',
-    flex: 1,
-    minWidth: 160,
-  },
-  {
-    field: 'salas',
-    headerName: 'Salas',
-    flex: 1.2,
-    minWidth: 180,
-  },
-];
-
 export default function MuestrasGrid({ rows = [], loading }) {
   const navigate = useNavigate();
 
@@ -73,29 +37,99 @@ export default function MuestrasGrid({ rows = [], loading }) {
         : 'Sin salas',
   }));
 
+  const columns = [
+    {
+      field: 'desde',
+      headerName: 'Desde',
+      width: 180,
+    },
+    {
+      field: 'hasta',
+      headerName: 'Hasta',
+      width: 180,
+    },
+    {
+      field: 'titulo',
+      headerName: 'Título',
+      flex: 1.5,
+      minWidth: 220,
+    },
+    {
+      field: 'responsable',
+      headerName: 'Responsable',
+      flex: 1.2,
+      minWidth: 190,
+    },
+    {
+      field: 'institucion',
+      headerName: 'Institución',
+      flex: 1,
+      minWidth: 160,
+    },
+    {
+      field: 'salas',
+      headerName: 'Salas',
+      flex: 1.2,
+      minWidth: 180,
+    },
+    {
+      field: 'acciones',
+      headerName: 'Acciones',
+      width: 120,
+      sortable: false,
+      filterable: false,
+      renderCell: (params) => (
+        <IconButton
+          size="small"
+          color="primary"
+          onClick={(event) => {
+            event.stopPropagation();
+            navigate(`/exhibition-details/${params.row.id}/reprogramar`);
+          }}
+          title="Reprogramar muestra"
+        >
+          <EventRepeatIcon />
+        </IconButton>
+      ),
+    },
+  ];
+
   const handleRowClick = (params) => {
     navigate(`/exhibition-details/${params.row.id}`);
   };
 
   return (
-    <Box sx={{ width: '100%' }}>
-      <DataGrid
-        rows={filas}
-        columns={columns}
-        loading={loading}
-        onRowClick={handleRowClick}
-        disableRowSelectionOnClick
-        autoHeight
-        hideFooter
-        sx={{
-          border: 0,
-          cursor: 'pointer',
-          '& .MuiDataGrid-cell': {
-            display: 'flex',
-            alignItems: 'center',
-          },
-        }}
-      />
-    </Box>
+    <Stack spacing={2} sx={{ width: '100%' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <Button
+          variant="contained"
+          onClick={() => navigate('/exhibitions/new')}
+        >
+          Crear muestra
+        </Button>
+      </Box>
+
+      <Box sx={{ width: '100%' }}>
+        <DataGrid
+          rows={filas}
+          columns={columns}
+          loading={loading}
+          onRowClick={handleRowClick}
+          disableRowSelectionOnClick
+          autoHeight
+          hideFooter
+          sx={{
+            border: 0,
+            '& .MuiDataGrid-row': {
+              cursor: 'pointer',
+            },
+            '& .MuiDataGrid-cell': {
+              display: 'flex',
+              alignItems: 'center',
+            },
+          }}
+        />
+      </Box>
+    </Stack>
   );
 }

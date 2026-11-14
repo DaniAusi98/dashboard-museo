@@ -26,16 +26,23 @@ import EventProposalFormPage from '../pages/EventProposalFormPage';
 import ActividadEducativaDetailsPage from '../pages/ActividadEducativaDetailsPage';
 import MuestraDetailsPage from '../pages/DetallesMuestraPage';
 import GuideDetailsPage from '../pages/GuiaDetailsPage';
+import RegistrarAusenciaGuiaPage from '../pages/RegistrarAusenciaGuiaPage';
+import ReprogramGuidedTourPage from '../pages/ReprogramGuidedTourPage';
+import ReprogramSelfGuidedTourPage from '../pages/ReprogramSelfGuidedTourPage';
+import ReprogramarMuestraPage from '../pages/ReprogramarMuestraPage';
 
 import RegistrarGuiaPage from '../pages/RegistrarGuiaPage';
+import ActualizarGuiaPage from '../pages/ActualizarGuiaPage';
 
 import CompletarFormularioEventoPage from '../pages/CompletarFormularioEventoPage';
 import CompletarMuestraPage from '../pages/CompletarMuestraPage';
 import ActividadEducativaFormPage from '../pages/ActividadEducativaFormPage';
 import ExhibitionPage from '../pages/ExhibitionPage';
 import GuidesPage from '../pages/GuidesPage';
-
+import ExhibitionFormPage from '../pages/ExhibitionFormPage';
 import { GuidedTourFormPage } from '../pages/GuidedTourFormPage';
+import ReprogramActividadEducativaPage from '../pages/ReprogramarActividadEducativaPage';
+import ReprogramEventPage from '../pages/ReprogramEventPage';
 
 export const RoutesApp = () => {
   return (
@@ -46,6 +53,18 @@ export const RoutesApp = () => {
           <Route path="/login" element={<LoginPage />} />
 
           <Route path="/groupVisits" element={<GroupVisitsPage />} />
+          <Route
+            path="/groupVisits/:id/reprogramar"
+            element={<ReprogramGuidedTourPage />}
+          />
+          <Route
+            path="/education/activities/:id/reprogramar"
+            element={<ReprogramActividadEducativaPage />}
+          />
+          <Route
+            path="/selfGuidedVisits/:id/reprogramar"
+            element={<ReprogramSelfGuidedTourPage />}
+          />
           <Route path="/eventsActivities" element={<EventsActivitiesPage />} />
 
           <Route path="/event-details/:id" element={<EventDetailsPage />} />
@@ -54,7 +73,16 @@ export const RoutesApp = () => {
             element={<MuestraDetailsPage />}
           />
 
+          <Route
+            path="/events/:id/reprogramar"
+            element={<ReprogramEventPage />}
+          />
+          <Route
+            path="/exhibition-details/:id/reprogramar"
+            element={<ReprogramarMuestraPage />}
+          />
           <Route path="/eventProposal" element={<EventProposalPage />} />
+          <Route path="/exhibitions/new" element={<ExhibitionFormPage />} />
           <Route
             path="/eventProposalForm"
             element={<EventProposalFormPage />}
@@ -73,7 +101,13 @@ export const RoutesApp = () => {
             element={<ActividadEducativaFormPage />}
           />
           <Route path="/guides/register" element={<RegistrarGuiaPage />} />
+
           <Route path="/guides" element={<GuidesPage />} />
+          <Route path="/guides/:id/edit" element={<ActualizarGuiaPage />} />
+          <Route
+            path="/guides/absences/register"
+            element={<RegistrarAusenciaGuiaPage />}
+          />
 
           <Route
             path="/education/activity-details/:id"

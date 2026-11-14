@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+
 import {
   Alert,
   Box,
@@ -14,10 +15,74 @@ import {
   Typography,
 } from '@mui/material';
 
+import { Controller, useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+
 import { authService } from '../../lib/auth';
 import useNotifications from '../hooks/notification/useNotifications';
 import { API_URL } from '../../services/api';
 import EventResourceSelector from '../ResourceSelector';
+import ImageUpload from '../ImageUpload';
+
+// Validaciones del formulario.
+const schema = z.object({
+  NombreyApellidoSolicitante: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el nombre y apellido del responsable'),
+
+  TelefonoSolicitante: z.string(),
+
+  EmailSolicitante: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el correo electrónico')
+    .email('Ingresá un correo electrónico válido'),
+
+  Institucion: z.string(),
+
+  TituloEvento: z.string().trim().min(1, 'Ingresá el título del evento'),
+
+  DescripcionEvento: z.string(),
+
+  FundamentacionEvento: z.string(),
+
+  TipoPublico: z.string(),
+
+  ConcurrenciaEstimada: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá la concurrencia estimada')
+    .refine(
+      (valor) => Number.isFinite(Number(valor)) && Number(valor) >= 1,
+      'La concurrencia debe ser como mínimo 1'
+    ),
+
+  RequiereDifusion: z.boolean(),
+
+  SolicitarAsistenciaDifusion: z.boolean(),
+
+  urlImagenes: z.array(z.string()),
+
+  imagenes: z.array(z.instanceof(File)),
+});
+
+const valoresIniciales = {
+  NombreyApellidoSolicitante: '',
+  TelefonoSolicitante: '',
+  EmailSolicitante: '',
+  Institucion: '',
+  TituloEvento: '',
+  DescripcionEvento: '',
+  FundamentacionEvento: '',
+  TipoPublico: '',
+  ConcurrenciaEstimada: '',
+  RequiereDifusion: false,
+  SolicitarAsistenciaDifusion: false,
+  urlImagenes: [],
+  imagenes: [],
+};
 
 const FormularioCompletarEvento = () => {
   const { id } = useParams();
@@ -42,29 +107,21 @@ const FormularioCompletarEvento = () => {
   const [recursosDisponibles, setRecursosDisponibles] = useState([]);
   const [recursosSeleccionados, setRecursosSeleccionados] = useState([]);
 
-  const [imagenesExistentes, setImagenesExistentes] = useState([]);
-  const [imagenesNuevas, setImagenesNuevas] = useState([]);
-
-  const [formulario, setFormulario] = useState({
-    NombreyApellidoSolicitante: '',
-    TelefonoSolicitante: '',
-    EmailSolicitante: '',
-    Institucion: '',
-    TituloEvento: '',
-    DescripcionEvento: '',
-    FundamentacionEvento: '',
-    TipoPublico: '',
-    ConcurrenciaEstimada: '',
-    RequiereDifusion: false,
-    SolicitarAsistenciaDifusion: false,
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    formState: { errors, isValid },
+  } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: valoresIniciales,
+    mode: 'onChange',
   });
 
-  const actualizarCampo = (campo, valor) => {
-    setFormulario((actual) => ({
-      ...actual,
-      [campo]: valor,
-    }));
-  };
+  const formulario = watch();
 
   // Cargar los datos de la actividad creada por Dirección.
   useEffect(() => {
@@ -74,7 +131,7 @@ const FormularioCompletarEvento = () => {
         setError('');
 
         const response = await authService.authenticatedFetch(
-          `${API_URL}/api/v1/Eventos/get-by?id=${id}`,
+          `${API_URL}/api/v1/Eventos/${id}`,
           { method: 'GET' }
         );
 
@@ -91,7 +148,7 @@ const FormularioCompletarEvento = () => {
 
         setEventoId(evento.id);
 
-        setFormulario({
+        reset({
           NombreyApellidoSolicitante: evento.nombreyApellidoResponsable ?? '',
           TelefonoSolicitante: evento.telefonoResponsable?.valor ?? '',
           EmailSolicitante: evento.emailResponsable?.valor ?? '',
@@ -100,9 +157,14 @@ const FormularioCompletarEvento = () => {
           DescripcionEvento: evento.descripcionEvento ?? '',
           FundamentacionEvento: evento.fundamentacionEvento ?? '',
           TipoPublico: evento.tipoPublico ?? '',
-          ConcurrenciaEstimada: evento.cantidadEstimada ?? '',
+          ConcurrenciaEstimada:
+            evento.cantidadEstimada != null
+              ? String(evento.cantidadEstimada)
+              : '',
           RequiereDifusion: evento.requiereDifusion ?? false,
           SolicitarAsistenciaDifusion: evento.solicitaFlyer ?? false,
+          urlImagenes: evento.urlImagenes ?? [],
+          imagenes: [],
         });
 
         // Fechas acordadas con Dirección.
@@ -114,7 +176,6 @@ const FormularioCompletarEvento = () => {
         setTipoEventoOriginal(String(evento.tipoEvento ?? 0));
         setSalas(evento.salaDtos ?? []);
         setRrule(evento.rRule ?? null);
-        setImagenesExistentes(evento.urlImagenes ?? []);
 
         setRecursosSeleccionados(evento.recursos ?? []);
       } catch (err) {
@@ -125,7 +186,7 @@ const FormularioCompletarEvento = () => {
     };
 
     if (id) obtenerEvento();
-  }, [id]);
+  }, [id, reset]);
 
   // Consultar recursos disponibles para el horario acordado.
   useEffect(() => {
@@ -167,38 +228,10 @@ const FormularioCompletarEvento = () => {
     if (!cargando) obtenerRecursos();
   }, [horarioOriginal, rrule, cargando]);
 
-  const agregarImagenes = (event) => {
-    const archivos = Array.from(event.target.files ?? []);
-
-    setImagenesNuevas((actuales) => [...actuales, ...archivos]);
-    event.target.value = '';
-  };
-
-  const eliminarImagenExistente = (url) => {
-    setImagenesExistentes((actuales) =>
-      actuales.filter((imagen) => imagen !== url)
-    );
-  };
-
-  const eliminarImagenNueva = (indice) => {
-    setImagenesNuevas((actuales) => actuales.filter((_, i) => i !== indice));
-  };
-
-  const enviarFormulario = async (event) => {
-    event.preventDefault();
-
+  // Enviar formulario.
+  const enviarFormulario = async (data) => {
     if (!horarioOriginal.inicio || !horarioOriginal.fin) {
       notifications.error('El evento no tiene un horario válido.');
-      return;
-    }
-
-    if (!formulario.NombreyApellidoSolicitante.trim()) {
-      notifications.error('Ingresá el nombre y apellido del responsable.');
-      return;
-    }
-
-    if (!formulario.EmailSolicitante.trim()) {
-      notifications.error('Ingresá el correo electrónico.');
       return;
     }
 
@@ -208,26 +241,31 @@ const FormularioCompletarEvento = () => {
       const formData = new FormData();
 
       formData.append('EventoId', eventoId);
+
       formData.append(
         'NombreyApellidoSolicitante',
-        formulario.NombreyApellidoSolicitante
+        data.NombreyApellidoSolicitante
       );
-      formData.append('TelefonoSolicitante', formulario.TelefonoSolicitante);
-      formData.append('EmailSolicitante', formulario.EmailSolicitante);
-      formData.append('Institucion', formulario.Institucion);
+
+      formData.append('TelefonoSolicitante', data.TelefonoSolicitante);
+      formData.append('EmailSolicitante', data.EmailSolicitante);
+      formData.append('Institucion', data.Institucion);
       formData.append('TipoEvento', tipoEventoOriginal);
-      formData.append('TituloEvento', formulario.TituloEvento);
-      formData.append('DescripcionEvento', formulario.DescripcionEvento);
-      formData.append('FundamentacionEvento', formulario.FundamentacionEvento);
-      formData.append('TipoPublico', formulario.TipoPublico);
+      formData.append('TituloEvento', data.TituloEvento);
+      formData.append('DescripcionEvento', data.DescripcionEvento);
+      formData.append('FundamentacionEvento', data.FundamentacionEvento);
+      formData.append('TipoPublico', data.TipoPublico);
+
       formData.append(
         'ConcurrenciaEstimada',
-        String(formulario.ConcurrenciaEstimada)
+        String(data.ConcurrenciaEstimada)
       );
-      formData.append('RequiereDifusion', String(formulario.RequiereDifusion));
+
+      formData.append('RequiereDifusion', String(data.RequiereDifusion));
+
       formData.append(
         'SolicitarAsistenciaDifusion',
-        String(formulario.SolicitarAsistenciaDifusion)
+        String(data.SolicitarAsistenciaDifusion)
       );
 
       // Mantener las fechas acordadas con Dirección.
@@ -240,12 +278,12 @@ const FormularioCompletarEvento = () => {
       });
 
       // Mantener las imágenes existentes que no se quitaron.
-      imagenesExistentes.forEach((url) => {
+      data.urlImagenes.forEach((url) => {
         formData.append('UrlImagenes', url);
       });
 
       // Adjuntar imágenes nuevas.
-      imagenesNuevas.forEach((imagen) => {
+      data.imagenes.forEach((imagen) => {
         formData.append('imagenes', imagen);
       });
 
@@ -340,44 +378,38 @@ const FormularioCompletarEvento = () => {
             fueron acordados previamente con Dirección.
           </Typography>
 
-          <Box component="form" onSubmit={enviarFormulario}>
+          <Box component="form" onSubmit={handleSubmit(enviarFormulario)}>
             <Stack spacing={2.5}>
               <Typography variant="h6">Datos del responsable</Typography>
 
               <TextField
                 label="Nombre y apellido"
-                value={formulario.NombreyApellidoSolicitante}
-                onChange={(e) =>
-                  actualizarCampo('NombreyApellidoSolicitante', e.target.value)
-                }
+                {...register('NombreyApellidoSolicitante')}
+                error={!!errors.NombreyApellidoSolicitante}
+                helperText={errors.NombreyApellidoSolicitante?.message}
                 required
                 fullWidth
               />
 
               <TextField
                 label="Teléfono"
-                value={formulario.TelefonoSolicitante}
-                onChange={(e) =>
-                  actualizarCampo('TelefonoSolicitante', e.target.value)
-                }
+                {...register('TelefonoSolicitante')}
                 fullWidth
               />
 
               <TextField
                 label="Correo electrónico"
                 type="email"
-                value={formulario.EmailSolicitante}
-                onChange={(e) =>
-                  actualizarCampo('EmailSolicitante', e.target.value)
-                }
+                {...register('EmailSolicitante')}
+                error={!!errors.EmailSolicitante}
+                helperText={errors.EmailSolicitante?.message}
                 required
                 fullWidth
               />
 
               <TextField
                 label="Institución"
-                value={formulario.Institucion}
-                onChange={(e) => actualizarCampo('Institucion', e.target.value)}
+                {...register('Institucion')}
                 fullWidth
               />
 
@@ -385,20 +417,16 @@ const FormularioCompletarEvento = () => {
 
               <TextField
                 label="Título del evento"
-                value={formulario.TituloEvento}
-                onChange={(e) =>
-                  actualizarCampo('TituloEvento', e.target.value)
-                }
+                {...register('TituloEvento')}
+                error={!!errors.TituloEvento}
+                helperText={errors.TituloEvento?.message}
                 required
                 fullWidth
               />
 
               <TextField
                 label="Descripción"
-                value={formulario.DescripcionEvento}
-                onChange={(e) =>
-                  actualizarCampo('DescripcionEvento', e.target.value)
-                }
+                {...register('DescripcionEvento')}
                 multiline
                 minRows={3}
                 fullWidth
@@ -406,10 +434,7 @@ const FormularioCompletarEvento = () => {
 
               <TextField
                 label="Fundamentación"
-                value={formulario.FundamentacionEvento}
-                onChange={(e) =>
-                  actualizarCampo('FundamentacionEvento', e.target.value)
-                }
+                {...register('FundamentacionEvento')}
                 multiline
                 minRows={3}
                 fullWidth
@@ -417,19 +442,19 @@ const FormularioCompletarEvento = () => {
 
               <TextField
                 label="Tipo de público"
-                value={formulario.TipoPublico}
-                onChange={(e) => actualizarCampo('TipoPublico', e.target.value)}
+                {...register('TipoPublico')}
                 fullWidth
               />
 
               <TextField
                 label="Concurrencia estimada"
                 type="number"
-                value={formulario.ConcurrenciaEstimada}
-                onChange={(e) =>
-                  actualizarCampo('ConcurrenciaEstimada', e.target.value)
-                }
-                inputProps={{ min: 1 }}
+                {...register('ConcurrenciaEstimada')}
+                error={!!errors.ConcurrenciaEstimada}
+                helperText={errors.ConcurrenciaEstimada?.message}
+                slotProps={{
+                  htmlInput: { min: 1 },
+                }}
                 required
                 fullWidth
               />
@@ -476,107 +501,74 @@ const FormularioCompletarEvento = () => {
 
               <Typography variant="h6">Imágenes del evento</Typography>
 
-              {imagenesExistentes.length > 0 && (
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: {
-                      xs: '1fr 1fr',
-                      sm: 'repeat(3, 1fr)',
-                    },
-                    gap: 2,
-                  }}
-                >
-                  {imagenesExistentes.map((url) => (
-                    <Box key={url}>
-                      <Box
-                        component="img"
-                        src={url}
-                        alt="Imagen existente del evento"
-                        sx={{
-                          width: '100%',
-                          height: 150,
-                          objectFit: 'cover',
-                          borderRadius: 1,
-                        }}
-                      />
-                      <Button
-                        color="error"
-                        size="small"
-                        onClick={() => eliminarImagenExistente(url)}
-                      >
-                        Quitar imagen
-                      </Button>
-                    </Box>
-                  ))}
-                </Box>
-              )}
+              <Controller
+                name="imagenes"
+                control={control}
+                render={({ field }) => (
+                  <ImageUpload
+                    imagenes={field.value || []}
+                    onChange={(updater) => {
+                      const actuales = field.value || [];
 
-              <Button component="label" variant="outlined">
-                Agregar imágenes
-                <input
-                  type="file"
-                  hidden
-                  multiple
-                  accept="image/*"
-                  onChange={agregarImagenes}
-                />
-              </Button>
+                      field.onChange(
+                        typeof updater === 'function'
+                          ? updater(actuales)
+                          : updater
+                      );
+                    }}
+                    imagenesExistentes={formulario.urlImagenes || []}
+                    onEliminarExistente={(url) => {
+                      const actuales = watch('urlImagenes') || [];
 
-              {imagenesNuevas.map((imagen, index) => (
-                <Box
-                  key={`${imagen.name}-${index}`}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 2,
-                  }}
-                >
-                  <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-                    {imagen.name}
-                  </Typography>
-                  <Button
-                    color="error"
-                    size="small"
-                    onClick={() => eliminarImagenNueva(index)}
-                  >
-                    Quitar
-                  </Button>
-                </Box>
-              ))}
-
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={formulario.RequiereDifusion}
-                    onChange={(e) =>
-                      actualizarCampo('RequiereDifusion', e.target.checked)
-                    }
+                      setValue(
+                        'urlImagenes',
+                        actuales.filter((imagen) => imagen !== url),
+                        {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        }
+                      );
+                    }}
                   />
-                }
-                label="Requiere difusión"
+                )}
               />
 
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={formulario.SolicitarAsistenciaDifusion}
-                    onChange={(e) =>
-                      actualizarCampo(
-                        'SolicitarAsistenciaDifusion',
-                        e.target.checked
-                      )
+              <Controller
+                name="RequiereDifusion"
+                control={control}
+                render={({ field }) => (
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={field.value}
+                        onChange={(e) => field.onChange(e.target.checked)}
+                      />
                     }
+                    label="Requiere difusión"
                   />
-                }
-                label="Solicitar asistencia para la difusión"
+                )}
+              />
+
+              <Controller
+                name="SolicitarAsistenciaDifusion"
+                control={control}
+                render={({ field }) => (
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={field.value}
+                        onChange={(e) => field.onChange(e.target.checked)}
+                      />
+                    }
+                    label="Solicitar asistencia para la difusión"
+                  />
+                )}
               />
 
               <Button
                 type="submit"
                 variant="contained"
-                disabled={guardando}
+                disabled={!isValid || guardando}
                 fullWidth
               >
                 {guardando ? (

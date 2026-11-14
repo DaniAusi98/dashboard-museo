@@ -539,9 +539,14 @@ export default function FormularioEventos() {
           )}
         />
 
-        <Typography variant="h6" sx={{ mt: 4, mb: 1 }}>
-          Seleccione un horario disponible
-        </Typography>
+        <Box sx={{ mt: 4, mb: 1 }}>
+          <Typography variant="h6">Seleccione un horario disponible</Typography>
+
+          <Typography variant="body2" color="text.secondary">
+            (Se requiere seleccionar salas previamente para ver la
+            disponibilidad).
+          </Typography>
+        </Box>
 
         <EventAvailabilityCalendar
           ref={calendarRef}

@@ -9,9 +9,15 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
+
 import { API_URL } from '../services/api';
 import { authService } from '../lib/auth';
+import useNotifications from '../components/hooks/notification/useNotifications';
+import useDialogs from '../components/hooks/dialog/useDialogs';
 
 function DetailItem({ label, children }) {
   return (
@@ -86,8 +92,12 @@ export default function ActividadEducativaDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const { confirm } = useDialogs();
+  const { success, error: showError } = useNotifications();
+
   const [actividad, setActividad] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -133,6 +143,45 @@ export default function ActividadEducativaDetailsPage() {
     return () => controller.abort();
   }, [id]);
 
+  const handleCancel = async () => {
+    const confirmed = await confirm(
+      '¿Está seguro de que desea cancelar esta actividad educativa?',
+      {
+        title: 'Cancelar actividad educativa',
+        cancelText: 'Volver',
+        okText: 'Sí, cancelar',
+        severity: 'error',
+      }
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setCancelling(true);
+
+      const response = await authService.authenticatedFetch(
+        `${API_URL}/api/v1/ActividadEducativa/${id}/cancel`,
+        {
+          method: 'PUT',
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('No se pudo cancelar la actividad educativa.');
+      }
+
+      success('La actividad educativa fue cancelada correctamente.');
+      navigate('/education');
+    } catch (err) {
+      console.error(err);
+      showError(
+        err.message || 'Ocurrió un error al cancelar la actividad educativa.'
+      );
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   if (loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', p: 5 }}>
@@ -150,7 +199,7 @@ export default function ActividadEducativaDetailsPage() {
 
         <Button
           startIcon={<ArrowBackIcon />}
-          onClick={() => navigate('/educationalActivities')}
+          onClick={() => navigate('/education')}
           sx={{ alignSelf: 'flex-start' }}
         >
           Volver
@@ -162,6 +211,8 @@ export default function ActividadEducativaDetailsPage() {
   const inicio = actividad.timeSlot?.inicio;
   const fin = actividad.timeSlot?.fin;
   const proyecto = actividad.proyectoVinculado;
+
+  const estaCancelada = actividad.estado?.toLowerCase() === 'cancelada';
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -186,7 +237,7 @@ export default function ActividadEducativaDetailsPage() {
           <DetailItem label="Título">{actividad.titulo}</DetailItem>
 
           <DetailItem label="Tipo de actividad">
-            {actividad.tipoActividadEducativa}
+            {getTipoActividad(actividad.tipoActividadEducativa)}
           </DetailItem>
 
           <DetailItem label="Fecha">{formatDate(inicio)}</DetailItem>
@@ -224,9 +275,9 @@ export default function ActividadEducativaDetailsPage() {
           <DetailBlock label="Salas asignadas">
             {actividad.salas?.length ? (
               <Stack spacing={0.75}>
-                {actividad.salas.map((sala) => (
+                {actividad.salas.map((sala, index) => (
                   <Box
-                    key={sala.salaId}
+                    key={sala.salaId ?? `sala-${index}`}
                     sx={{
                       bgcolor: 'action.hover',
                       px: 1.5,
@@ -248,9 +299,9 @@ export default function ActividadEducativaDetailsPage() {
           <DetailBlock label="Recursos técnicos y mobiliarios">
             {actividad.recursos?.length ? (
               <Stack spacing={0.75}>
-                {actividad.recursos.map((item) => (
+                {actividad.recursos.map((item, index) => (
                   <Box
-                    key={item.recursoId}
+                    key={item.recursoId ?? `recurso-${index}`}
                     sx={{
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -279,12 +330,52 @@ export default function ActividadEducativaDetailsPage() {
       </Paper>
 
       <Box sx={{ maxWidth: 900, mx: 'auto', mt: 3 }}>
-        <Button
-          startIcon={<ArrowBackIcon />}
-          onClick={() => navigate('/educationalActivities')}
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={2}
+          sx={{
+            justifyContent: 'space-between',
+            alignItems: { xs: 'stretch', sm: 'center' },
+          }}
         >
-          Volver
-        </Button>
+          <Button
+            startIcon={<ArrowBackIcon />}
+            onClick={() => navigate('/education')}
+          >
+            Volver
+          </Button>
+
+          {!estaCancelada && (
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={2}
+              sx={{
+                justifyContent: 'flex-end',
+                alignItems: 'center',
+              }}
+            >
+              <Button
+                color="primary"
+                startIcon={<EditCalendarOutlinedIcon />}
+                onClick={() =>
+                  navigate(`/education/activities/${id}/reprogramar`)
+                }
+              >
+                Reprogramar actividad
+              </Button>
+
+              <Button
+                variant="contained"
+                color="error"
+                startIcon={<CancelOutlinedIcon />}
+                onClick={handleCancel}
+                disabled={cancelling}
+              >
+                {cancelling ? 'Cancelando...' : 'Cancelar actividad'}
+              </Button>
+            </Stack>
+          )}
+        </Stack>
       </Box>
     </Box>
   );

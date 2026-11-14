@@ -14,20 +14,23 @@ const API_URL = 'https://api.countrystatecity.in/v1';
 
 const API_KEY = import.meta.env.VITE_COUNTRYSTATECITY_API_KEY;
 
-export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
-  const [paises, setPaises] = React.useState([]);
-  const [provincias, setProvincias] = React.useState([]);
-  const [localidades, setLocalidades] = React.useState([]);
+export default function UbicacionInstitucion({
+  onChange,
+  resetRef,
+  errors,
+  initialValue,
+}) {
+  const [paises, setPaises] = useState([]);
+  const [provincias, setProvincias] = useState([]);
+  const [localidades, setLocalidades] = useState([]);
 
-  const [pais, setPais] = React.useState(null);
-  const [provincia, setProvincia] = React.useState(null);
-  const [localidad, setLocalidad] = React.useState('');
+  const [pais, setPais] = useState(null);
+  const [provincia, setProvincia] = useState(null);
+  const [localidad, setLocalidad] = useState('');
 
-  const [loadingPaises, setLoadingPaises] = React.useState(false);
-
-  const [loadingProvincias, setLoadingProvincias] = React.useState(false);
-
-  const [loadingLocalidades, setLoadingLocalidades] = React.useState(false);
+  const [loadingPaises, setLoadingPaises] = useState(false);
+  const [loadingProvincias, setLoadingProvincias] = useState(false);
+  const [loadingLocalidades, setLoadingLocalidades] = useState(false);
 
   // ============================
   // INFORMAR AL PADRE
@@ -81,12 +84,9 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
 
         const data = await response.json();
 
-        console.log('PAÍSES:', data);
-
         setPaises(data);
       } catch (error) {
         console.error('Error cargando países:', error);
-
         setPaises([]);
       } finally {
         setLoadingPaises(false);
@@ -95,6 +95,22 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
 
     cargarPaises();
   }, []);
+
+  // ============================
+  // SELECCIONAR PAÍS INICIAL
+  // ============================
+
+  useEffect(() => {
+    if (!initialValue?.pais || paises.length === 0 || pais) {
+      return;
+    }
+
+    const paisInicial = paises.find((item) => item.name === initialValue.pais);
+
+    if (paisInicial) {
+      setPais(paisInicial);
+    }
+  }, [initialValue?.pais, paises, pais]);
 
   // ============================
   // CARGAR PROVINCIAS / ESTADOS
@@ -114,10 +130,6 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
       try {
         setLoadingProvincias(true);
 
-        setProvincia(null);
-        setLocalidades([]);
-        setLocalidad('');
-
         const response = await fetch(
           `${API_URL}/countries/${pais.iso2}/states`,
           {
@@ -133,12 +145,20 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
 
         const data = await response.json();
 
-        console.log('PROVINCIAS / ESTADOS:', data);
-
         setProvincias(data);
+
+        // Seleccionar provincia de la reserva.
+        if (initialValue?.provincia) {
+          const provinciaInicial = data.find(
+            (item) => item.name === initialValue.provincia
+          );
+
+          if (provinciaInicial) {
+            setProvincia(provinciaInicial);
+          }
+        }
       } catch (error) {
         console.error('Error cargando provincias/estados:', error);
-
         setProvincias([]);
       } finally {
         setLoadingProvincias(false);
@@ -146,7 +166,7 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
     };
 
     cargarProvincias();
-  }, [pais]);
+  }, [pais, initialValue?.provincia]);
 
   // ============================
   // CARGAR CIUDADES / LOCALIDADES
@@ -164,8 +184,6 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
       try {
         setLoadingLocalidades(true);
 
-        setLocalidad('');
-
         const response = await fetch(
           `${API_URL}/countries/${pais.iso2}/states/${provincia.iso2}/cities`,
           {
@@ -181,12 +199,14 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
 
         const data = await response.json();
 
-        console.log('LOCALIDADES:', data);
-
         setLocalidades(data);
+
+        // Establecer localidad de la reserva.
+        if (initialValue?.localidad) {
+          setLocalidad(initialValue.localidad);
+        }
       } catch (error) {
         console.error('Error cargando localidades:', error);
-
         setLocalidades([]);
       } finally {
         setLoadingLocalidades(false);
@@ -194,7 +214,7 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
     };
 
     cargarLocalidades();
-  }, [pais, provincia]);
+  }, [pais, provincia, initialValue?.localidad]);
 
   return (
     <Box
@@ -218,6 +238,8 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
           loading={loadingPaises}
           onChange={(event, newValue) => {
             setPais(newValue);
+            setProvincia(null);
+            setLocalidad('');
           }}
           getOptionLabel={(option) => option.name || ''}
           isOptionEqualToValue={(option, value) => option.iso2 === value.iso2}
@@ -233,7 +255,6 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
                   endAdornment: (
                     <>
                       {loadingPaises ? <CircularProgress size={20} /> : null}
-
                       {params.slotProps.input.endAdornment}
                     </>
                   ),
@@ -260,6 +281,7 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
           disabled={!pais}
           onChange={(event, newValue) => {
             setProvincia(newValue);
+            setLocalidad('');
           }}
           getOptionLabel={(option) => option.name || ''}
           isOptionEqualToValue={(option, value) => option.iso2 === value.iso2}
@@ -277,7 +299,6 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
                       {loadingProvincias ? (
                         <CircularProgress size={20} />
                       ) : null}
-
                       {params.slotProps.input.endAdornment}
                     </>
                   ),
@@ -313,8 +334,10 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
               setLocalidad(newValue?.name || '');
             }
           }}
-          onInputChange={(event, newInputValue) => {
-            setLocalidad(newInputValue);
+          onInputChange={(event, newInputValue, reason) => {
+            if (reason === 'input' || reason === 'clear') {
+              setLocalidad(newInputValue);
+            }
           }}
           getOptionLabel={(option) =>
             typeof option === 'string' ? option : option.name || ''
@@ -333,7 +356,6 @@ export default function UbicacionInstitucion({ onChange, resetRef, errors }) {
                       {loadingLocalidades ? (
                         <CircularProgress size={20} />
                       ) : null}
-
                       {params.slotProps.input.endAdornment}
                     </>
                   ),

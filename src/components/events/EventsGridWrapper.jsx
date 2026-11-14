@@ -70,8 +70,6 @@ export default function EventsGridWrapper() {
             <Button variant="contained" onClick={() => navigate('/eventForm')}>
               Formulario
             </Button>
-
-            <Button variant="outlined">Enviar formulario</Button>
           </Box>
         </Box>
 

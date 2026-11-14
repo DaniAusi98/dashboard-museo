@@ -123,8 +123,7 @@ const GuideDaySchedule = ({
                     <Stack
                       direction="row"
                       spacing={0.5}
-                      alignItems="center"
-                      sx={{ mt: 0.5 }}
+                      sx={{ alignItems: 'center', mt: 0.5 }}
                     >
                       <AccessTimeIcon
                         sx={{ fontSize: 16, color: 'text.secondary' }}

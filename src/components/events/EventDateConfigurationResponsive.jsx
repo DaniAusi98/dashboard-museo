@@ -1,9 +1,9 @@
-import React from "react";
-import { useMediaQuery, useTheme } from "@mui/material";
+import React from 'react';
+import { useMediaQuery, useTheme } from '@mui/material';
 
-import EventConfigurationPopper from "./EventConfigurationPopper";
-import EventConfigurationModal from "./EventConfigurationModal";
-import EventDateConfiguration from "./EventDateConfiguration";
+import EventConfigurationPopper from './EventConfigurationPopper';
+import EventConfigurationModal from './EventConfigurationModal';
+import EventDateConfiguration from './EventDateConfiguration';
 
 const EventDateConfigurationResponsive = ({
   open,
@@ -13,10 +13,11 @@ const EventDateConfigurationResponsive = ({
   onEventConfigurationChange,
   slotsNoDisponibles,
   salasIds,
+  consultarDisponibilidad,
 }) => {
   const theme = useTheme();
 
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const configuration = (
     <EventDateConfiguration
@@ -24,6 +25,7 @@ const EventDateConfigurationResponsive = ({
       onEventConfigurationChange={onEventConfigurationChange}
       slotsNoDisponibles={slotsNoDisponibles}
       salasIds={salasIds}
+      consultarDisponibilidad={consultarDisponibilidad}
     />
   );
 

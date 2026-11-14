@@ -1,11 +1,27 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+
 import { authService } from '../../../lib/auth';
 import { API_URL } from '../../../services/api';
-import { Alert, Box, IconButton, Stack, Tooltip } from '@mui/material';
+
+import {
+  Alert,
+  Box,
+  Button,
+  IconButton,
+  Stack,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+
 import RefreshIcon from '@mui/icons-material/Refresh';
+import AddIcon from '@mui/icons-material/Add';
+
 import { DataGrid } from '@mui/x-data-grid';
 
 export default function GuideAbsencesList() {
+  const navigate = useNavigate();
+
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -100,24 +116,52 @@ export default function GuideAbsencesList() {
 
   return (
     <Box sx={{ width: '100%' }}>
+      {/* Encabezado */}
       <Stack
         sx={{
-          flexDirection: 'row',
-          justifyContent: 'flex-end',
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between',
+          alignItems: { xs: 'stretch', sm: 'center' },
+          gap: 2,
           mb: 2,
         }}
       >
-        <Tooltip title="Actualizar ausencias">
-          <span>
-            <IconButton
-              onClick={loadAbsences}
-              disabled={loading}
-              aria-label="Actualizar ausencias"
-            >
-              <RefreshIcon />
-            </IconButton>
-          </span>
-        </Tooltip>
+        <Typography variant="h5" fontWeight={600}>
+          Ausencias de guías
+        </Typography>
+
+        <Stack
+          direction="row"
+          sx={{
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            gap: 1,
+          }}
+        >
+          <Tooltip title="Actualizar ausencias">
+            <span>
+              <IconButton
+                onClick={loadAbsences}
+                disabled={loading}
+                aria-label="Actualizar ausencias"
+              >
+                <RefreshIcon />
+              </IconButton>
+            </span>
+          </Tooltip>
+
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => navigate('/guides/absences/register')}
+            sx={{
+              bgcolor: '#c1113b',
+              '&:hover': { bgcolor: '#9f1032' },
+            }}
+          >
+            Registrar ausencia
+          </Button>
+        </Stack>
       </Stack>
 
       {error && (

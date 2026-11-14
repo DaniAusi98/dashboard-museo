@@ -33,6 +33,12 @@ const EventResourceSelector = ({ recursos = [], value = [], onChange }) => {
 
   const handleCheckboxChange = (recurso, checked) => {
     if (checked) {
+      const yaExiste = recursosSeleccionados.some(
+        (item) => item.RecursoId === recurso.recursoId
+      );
+
+      if (yaExiste) return;
+
       onChange([
         ...recursosSeleccionados,
         {

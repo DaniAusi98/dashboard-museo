@@ -17,7 +17,6 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CircularProgress from '@mui/material/CircularProgress';
-import Tooltip from '@mui/material/Tooltip';
 
 import { API_URL } from '../../../services/api';
 import { authService } from '../../../lib/auth';
@@ -27,7 +26,14 @@ import ActividadEducativaDateConfigurationResponsive from './ActividadEducativaD
 import CalendarToolbar from '../../mainCalendar/CalendarToolbar';
 
 const ActividadEducativaAvailabilityCalendar = forwardRef(
-  ({ salasIds = [], onActivityConfigurationChange }, ref) => {
+  (
+    {
+      salasIds = [],
+      actividadEducativaIdExcluir = null,
+      onActivityConfigurationChange,
+    },
+    ref
+  ) => {
     const calendarRef = useRef(null);
     const calendarContainerRef = useRef(null);
 
@@ -45,7 +51,48 @@ const ActividadEducativaAvailabilityCalendar = forwardRef(
     const [title, setTitle] = useState('');
 
     // =========================================================
-    // FETCH DISPONIBILIDAD
+    // CONSULTAR DISPONIBILIDAD DE UN PERÍODO
+    // =========================================================
+
+    const consultarDisponibilidad = async (desde, hasta) => {
+      if (!salasIds.length) {
+        return [];
+      }
+
+      const params = new URLSearchParams({
+        desde: dayjs(desde).format('YYYY-MM-DD'),
+        hasta: dayjs(hasta).format('YYYY-MM-DD'),
+      });
+
+      salasIds.forEach((salaId) => {
+        params.append('salasIds', salaId);
+      });
+
+      if (actividadEducativaIdExcluir) {
+        params.append(
+          'actividadEducativaIdExcluir',
+          actividadEducativaIdExcluir
+        );
+      }
+
+      const response = await authService.authenticatedFetch(
+        `${API_URL}/api/v1/ActividadEducativa/disponibilidadactividadeseducativas?${params.toString()}`,
+        {
+          method: 'GET',
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Error al obtener disponibilidad.');
+      }
+
+      const result = await response.json();
+
+      return result?.data?.horariosDisponibles ?? [];
+    };
+
+    // =========================================================
+    // FETCH DISPONIBILIDAD DEL CALENDARIO
     // =========================================================
 
     const fetchAvailableTimes = async (startStr, endStr) => {
@@ -59,52 +106,27 @@ const ActividadEducativaAvailabilityCalendar = forwardRef(
       try {
         setLoading(true);
 
-        const fechaDesde = dayjs(startStr).format('YYYY-MM-DD');
-        const fechaHasta = dayjs(endStr).format('YYYY-MM-DD');
-
-        const params = new URLSearchParams({
-          desde: fechaDesde,
-          hasta: fechaHasta,
-        });
-
-        salasIds.forEach((salaId) => {
-          params.append('salasIds', salaId);
-        });
-
-        const response = await authService.authenticatedFetch(
-          `${API_URL}/api/v1/ActividadEducativa/disponibilidadactividadeseducativas?${params.toString()}`,
-          {
-            method: 'GET',
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error('Error al obtener disponibilidad');
-        }
-
-        const result = await response.json();
-
-        const slots = result?.data?.horariosDisponibles ?? [];
+        const slots = await consultarDisponibilidad(startStr, endStr);
 
         setSlotsOriginales(slots);
 
         const slotsNoDisponiblesActuales = slots.filter(
-          (slot) => slot.disponible === false
+          (slot) => slot.disponible !== true
         );
 
         setSlotsNoDisponibles(slotsNoDisponiblesActuales);
 
-        const bloqueosMapeados = slotsNoDisponiblesActuales.map((slot) => ({
-          id: slot.inicio,
-          title: slot.mensaje || 'No disponible',
+        const eventosDisponibilidad = slots.map((slot) => ({
           start: slot.inicio,
           end: slot.fin,
           display: 'background',
-          backgroundColor: '#d1d5db',
-          borderColor: '#d1d5db',
+          backgroundColor: slot.disponible ? '#d9f0df' : '#bdbdbd',
+          extendedProps: {
+            disponible: slot.disponible,
+          },
         }));
 
-        setEvents(bloqueosMapeados);
+        setEvents(eventosDisponibilidad);
       } catch (error) {
         console.error('Error obteniendo disponibilidad:', error);
 
@@ -128,19 +150,16 @@ const ActividadEducativaAvailabilityCalendar = forwardRef(
 
           if (!calendarApi) return;
 
-          const view = calendarApi.view;
+          const currentView = calendarApi.view;
 
-          fetchAvailableTimes(
-            view.activeStart.toISOString(),
-            view.activeEnd.toISOString()
-          );
+          fetchAvailableTimes(currentView.activeStart, currentView.activeEnd);
         },
       }),
-      [salasIds]
+      [salasIds, actividadEducativaIdExcluir]
     );
 
     // =========================================================
-    // RECARGAR CUANDO CAMBIAN LAS SALAS
+    // RECARGAR CUANDO CAMBIAN LAS SALAS O LA ACTIVIDAD EXCLUIDA
     // =========================================================
 
     useEffect(() => {
@@ -150,11 +169,64 @@ const ActividadEducativaAvailabilityCalendar = forwardRef(
 
       const currentView = calendarApi.view;
 
-      fetchAvailableTimes(
-        currentView.activeStart.toISOString(),
-        currentView.activeEnd.toISOString()
+      fetchAvailableTimes(currentView.activeStart, currentView.activeEnd);
+    }, [salasIds.join(','), actividadEducativaIdExcluir]);
+
+    // =========================================================
+    // DETERMINAR SI UN DÍA ESTÁ BLOQUEADO
+    // =========================================================
+
+    const isDayBlocked = (date) => {
+      const fecha = dayjs(date).format('YYYY-MM-DD');
+
+      const slotsDelDia = slotsOriginales.filter(
+        (slot) => dayjs(slot.inicio).format('YYYY-MM-DD') === fecha
       );
-    }, [salasIds.join(',')]);
+
+      return (
+        slotsDelDia.length === 0 ||
+        slotsDelDia.every((slot) => slot.disponible !== true)
+      );
+    };
+
+    // =========================================================
+    // VALIDAR SELECCIÓN DE HORARIOS
+    // =========================================================
+
+    const permitirSeleccion = (selectInfo) => {
+      const api = calendarRef.current?.getApi();
+
+      if (api?.view.type === 'dayGridMonth') {
+        return true;
+      }
+
+      if (loading || slotsOriginales.length === 0) {
+        return false;
+      }
+
+      const inicio = dayjs(selectInfo.start);
+      const fin = dayjs(selectInfo.end);
+
+      let cursor = inicio;
+
+      while (cursor.isBefore(fin)) {
+        const siguiente = cursor.add(30, 'minute');
+
+        const slot = slotsOriginales.find(
+          (item) =>
+            dayjs(item.inicio).isSame(cursor) &&
+            dayjs(item.fin).isSame(siguiente)
+        );
+
+        if (!slot || slot.disponible !== true) {
+          return false;
+        }
+
+        cursor = siguiente;
+      }
+
+      return true;
+    };
 
     // =========================================================
     // OBTENER HORARIO POR DEFECTO
@@ -182,6 +254,23 @@ const ActividadEducativaAvailabilityCalendar = forwardRef(
     };
 
     // =========================================================
+    // ABRIR CONFIGURACIÓN
+    // =========================================================
+
+    const abrirConfiguracion = (fechas) => {
+      setInitialDates(fechas);
+
+      const rect = calendarContainerRef.current?.getBoundingClientRect();
+
+      setConfigurationPosition({
+        top: rect ? rect.top + rect.height / 2 : window.innerHeight / 2,
+        left: rect ? rect.left + rect.width / 2 : window.innerWidth / 2,
+      });
+
+      setConfigurationOpen(true);
+    };
+
+    // =========================================================
     // SELECCIÓN DE FECHA / HORARIO
     // =========================================================
 
@@ -195,107 +284,37 @@ const ActividadEducativaAvailabilityCalendar = forwardRef(
       const selectedStart = dayjs(start);
       const selectedEnd = dayjs(end);
 
-      // =======================================================
-      // VISTA MES
-      // Seleccionamos solamente una fecha.
-      // Usamos la hora actual redondeada a 00/30.
-      // =======================================================
-
       if (view.type === 'dayGridMonth') {
-        const fecha = selectedStart.format('YYYY-MM-DD');
-
-        const slotsDelDia = slotsOriginales.filter(
-          (slot) => dayjs(slot.inicio).format('YYYY-MM-DD') === fecha
-        );
-
-        const todosNoDisponibles =
-          slotsDelDia.length > 0 &&
-          slotsDelDia.every((slot) => slot.disponible === false);
-
-        if (todosNoDisponibles) {
+        if (isDayBlocked(start)) {
           calendarApi.unselect();
           return;
         }
 
+        const fecha = selectedStart.format('YYYY-MM-DD');
+
         const { horaInicio, horaFin } = obtenerHorarioPorDefecto();
 
-        setInitialDates({
+        abrirConfiguracion({
           fechaInicio: fecha,
           fechaFin: fecha,
           horaInicio: horaInicio.format('HH:mm'),
           horaFin: horaFin.format('HH:mm'),
         });
 
-        const rect = calendarContainerRef.current?.getBoundingClientRect();
-
-        setConfigurationPosition({
-          top: rect ? rect.top + rect.height / 2 : window.innerHeight / 2,
-          left: rect ? rect.left + rect.width / 2 : window.innerWidth / 2,
-        });
-
-        setConfigurationOpen(true);
-
         return;
       }
 
-      // =======================================================
-      // VISTA SEMANA / DÍA
-      // Usa exactamente el slot seleccionado.
-      // =======================================================
-
-      const tieneConflicto = slotsNoDisponibles.some((slot) => {
-        const slotInicio = dayjs(slot.inicio);
-        const slotFin = dayjs(slot.fin);
-
-        return (
-          selectedStart.isBefore(slotFin) && selectedEnd.isAfter(slotInicio)
-        );
-      });
-
-      if (tieneConflicto) {
+      if (!permitirSeleccion(selectInfo)) {
         calendarApi.unselect();
         return;
       }
 
-      setInitialDates({
+      abrirConfiguracion({
         fechaInicio: selectedStart.format('YYYY-MM-DD'),
         fechaFin: selectedStart.format('YYYY-MM-DD'),
         horaInicio: selectedStart.format('HH:mm'),
         horaFin: selectedEnd.format('HH:mm'),
       });
-
-      const rect = calendarContainerRef.current?.getBoundingClientRect();
-
-      setConfigurationPosition({
-        top: rect ? rect.top + rect.height / 2 : window.innerHeight / 2,
-        left: rect ? rect.left + rect.width / 2 : window.innerWidth / 2,
-      });
-
-      setConfigurationOpen(true);
-    };
-
-    // =========================================================
-    // RENDER DE CELDAS DEL MES
-    // =========================================================
-
-    const handleRenderCeldaMes = (arg) => {
-      const fecha = dayjs(arg.date).format('YYYY-MM-DD');
-
-      const slotsDelDia = slotsOriginales.filter(
-        (slot) => dayjs(slot.inicio).format('YYYY-MM-DD') === fecha
-      );
-
-      if (!slotsDelDia.length) return;
-
-      const todosNoDisponibles = slotsDelDia.every(
-        (slot) => slot.disponible === false
-      );
-
-      if (todosNoDisponibles) {
-        arg.el.style.backgroundColor = '#f3f4f6';
-        arg.el.style.opacity = '0.6';
-        arg.el.style.cursor = 'not-allowed';
-      }
     };
 
     // =========================================================
@@ -306,31 +325,7 @@ const ActividadEducativaAvailabilityCalendar = forwardRef(
       setView(dateInfo.view.type);
       setTitle(dateInfo.view.title);
 
-      fetchAvailableTimes(dateInfo.startStr, dateInfo.endStr);
-    };
-
-    // =========================================================
-    // CONTENIDO DE EVENTOS
-    // =========================================================
-
-    const handleEventContent = (arg) => {
-      if (!arg.event.title) return null;
-
-      return (
-        <Tooltip title={arg.event.title} arrow>
-          <Box
-            sx={{
-              fontSize: '0.75rem',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              px: 0.5,
-            }}
-          >
-            {arg.event.title}
-          </Box>
-        </Tooltip>
-      );
+      fetchAvailableTimes(dateInfo.start, dateInfo.end);
     };
 
     // =========================================================
@@ -351,7 +346,15 @@ const ActividadEducativaAvailabilityCalendar = forwardRef(
 
     return (
       <Card ref={calendarContainerRef}>
-        <CardContent>
+        <CardContent
+          sx={{
+            '& .blocked-day': {
+              backgroundColor: '#f3f4f6 !important',
+              opacity: 0.6,
+              cursor: 'not-allowed',
+            },
+          }}
+        >
           <Box sx={{ position: 'relative' }}>
             <CalendarToolbar
               calendarRef={calendarRef}
@@ -376,7 +379,7 @@ const ActividadEducativaAvailabilityCalendar = forwardRef(
             <FullCalendar
               ref={calendarRef}
               plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-              initialView="dayGridMonth"
+              initialView="timeGridWeek"
               headerToolbar={false}
               locale={esLocale}
               timeZone="local"
@@ -386,12 +389,14 @@ const ActividadEducativaAvailabilityCalendar = forwardRef(
               slotMaxTime="21:00:00"
               slotDuration="00:30:00"
               selectable={true}
+              selectAllow={permitirSeleccion}
               selectMirror={true}
               select={handleDateSelect}
               events={events}
-              dayCellDidMount={handleRenderCeldaMes}
+              dayCellClassNames={(info) =>
+                isDayBlocked(info.date) ? ['blocked-day'] : []
+              }
               datesSet={handleDatesSet}
-              eventContent={handleEventContent}
             />
           </Box>
         </CardContent>
@@ -404,6 +409,7 @@ const ActividadEducativaAvailabilityCalendar = forwardRef(
           onActivityConfigurationChange={onActivityConfigurationChange}
           slotsNoDisponibles={slotsNoDisponibles}
           salasIds={salasIds}
+          consultarDisponibilidad={consultarDisponibilidad}
         />
       </Card>
     );

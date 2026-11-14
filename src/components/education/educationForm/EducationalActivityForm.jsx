@@ -415,18 +415,26 @@ export default function FormularioActividadEducativa() {
   return (
     <Box
       sx={{
-        width: '100%',
-        maxWidth: 1000,
-        mx: 'auto',
-        px: 2,
+        minHeight: '100vh',
+        display: 'flex',
+        justifyContent: 'center',
+        p: 2,
+        bgcolor: 'background.default',
       }}
     >
       <Box
         component="form"
         onSubmit={handleSubmit(onSubmit, onError)}
         sx={{
-          maxWidth: 700,
-          mx: 'auto',
+          width: '100%',
+          maxWidth: 800,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 2,
+          p: { xs: 2, sm: 4 },
+          bgcolor: 'background.paper',
+          borderRadius: 2,
+          boxShadow: 3,
         }}
       >
         <TextField

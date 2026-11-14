@@ -10,9 +10,15 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
+
 import { API_URL } from '../services/api';
 import { authService } from '../lib/auth';
+import useNotifications from '../components/hooks/notification/useNotifications';
+import useDialogs from '../components/hooks/dialog/useDialogs';
 
 function DetailItem({ label, children }) {
   return (
@@ -85,8 +91,12 @@ export default function EventDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const { confirm } = useDialogs();
+  const { success, error: showError } = useNotifications();
+
   const [reservation, setReservation] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -96,6 +106,7 @@ export default function EventDetailsPage() {
       try {
         setLoading(true);
         setError('');
+
         const response = await authService.authenticatedFetch(
           `${API_URL}/api/v1/Eventos/${id}`,
           { signal: controller.signal }
@@ -120,8 +131,46 @@ export default function EventDetailsPage() {
     }
 
     loadReservation();
+
     return () => controller.abort();
   }, [id]);
+
+  const handleCancel = async () => {
+    const confirmed = await confirm(
+      '¿Está seguro de que desea cancelar este evento?',
+      {
+        title: 'Cancelar evento',
+        cancelText: 'Volver',
+        okText: 'Sí, cancelar',
+        severity: 'error',
+      }
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setCancelling(true);
+
+      const response = await authService.authenticatedFetch(
+        `${API_URL}/api/v1/Eventos/${id}/cancel`,
+        {
+          method: 'PUT',
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('No se pudo cancelar el evento.');
+      }
+
+      success('El evento fue cancelado correctamente.');
+      navigate('/eventsActivities');
+    } catch (err) {
+      console.error(err);
+      showError(err.message || 'Ocurrió un error al cancelar el evento.');
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -135,6 +184,7 @@ export default function EventDetailsPage() {
     return (
       <Stack spacing={2}>
         <Alert severity="error">{error || 'No se encontró el evento.'}</Alert>
+
         <Button
           startIcon={<ArrowBackIcon />}
           onClick={() => navigate('/eventsActivities')}
@@ -148,6 +198,8 @@ export default function EventDetailsPage() {
 
   const inicio = reservation.horario?.inicio;
   const fin = reservation.horario?.fin;
+
+  const estaCancelado = reservation.estado?.toLowerCase() === 'cancelada';
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -168,51 +220,60 @@ export default function EventDetailsPage() {
           },
         }}
       >
-        {/* Datos del Responsable */}
         <DetailSection title="Datos del responsable">
           <DetailItem label="Nombre">
             {reservation.nombreyApellidoResponsable}
           </DetailItem>
+
           <DetailItem label="Email">
             {reservation.emailResponsable?.valor}
           </DetailItem>
+
           <DetailItem label="Teléfono">
             {reservation.telefonoResponsable?.valor}
           </DetailItem>
         </DetailSection>
 
-        {/* Datos del Evento */}
         <DetailSection title="Datos del Evento">
           <DetailItem label="Título">{reservation.titulo}</DetailItem>
+
           <DetailItem label="Fecha">{formatDate(inicio)}</DetailItem>
+
           <DetailItem label="Horario">
             {inicio || fin ? `${formatTime(inicio)} - ${formatTime(fin)}` : '-'}
           </DetailItem>
+
           <DetailItem label="Tipo de actividad">
             {reservation.tipoEvento}
           </DetailItem>
+
           <DetailItem label="Tipo de público">
             {reservation.tipoPublico}
           </DetailItem>
+
           <DetailItem label="Concurrencia estimada">
             {reservation.cantidadPersonas}
           </DetailItem>
+
           <DetailItem label="Descripción de la actividad">
             {reservation.descripcionEvento}
           </DetailItem>
+
           <DetailItem label="Fundamentación del evento">
             {reservation.fundamentacionEvento}
           </DetailItem>
+
           <DetailItem label="Cantidad de personas">
             {reservation.cantidadEstimada ?? reservation.cantidadPersonas}
           </DetailItem>
+
           <DetailItem label="Institución organizadora">
             {reservation.institucion}
           </DetailItem>
+
           <DetailItem label="Estado">{reservation.estado}</DetailItem>
         </DetailSection>
 
-        {/* Espacios y recursos del Evento */}
         <DetailSection title="Espacios y Recursos">
           <DetailBlock label="Sala asignada">
             {reservation.salaDtos?.length ? (
@@ -260,14 +321,15 @@ export default function EventDetailsPage() {
           </DetailBlock>
         </DetailSection>
 
-        {/* Información adicional del Evento */}
         <DetailSection title="Información adicional">
           <DetailItem label="Requiere difusión">
             {formatBoolean(reservation.requiereDifusion)}
           </DetailItem>
+
           <DetailItem label="Solicita flyer">
             {formatBoolean(reservation.solicitaFlyer)}
           </DetailItem>
+
           <DetailItem label="Recurrencia (RRule)">
             {reservation.rRule}
           </DetailItem>
@@ -275,12 +337,52 @@ export default function EventDetailsPage() {
       </Paper>
 
       <Box sx={{ maxWidth: 900, mx: 'auto', mt: 3 }}>
-        <Button
-          startIcon={<ArrowBackIcon />}
-          onClick={() => navigate('/eventsActivities')}
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={2}
+          sx={{
+            justifyContent: 'space-between',
+            alignItems: { xs: 'stretch', sm: 'center' },
+          }}
         >
-          Volver
-        </Button>
+          <Button
+            startIcon={<ArrowBackIcon />}
+            onClick={() => navigate('/eventsActivities')}
+          >
+            Volver
+          </Button>
+
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+            sx={{
+              justifyContent: 'flex-end',
+              alignItems: 'center',
+            }}
+          >
+            {!estaCancelado && (
+              <>
+                <Button
+                  color="primary"
+                  startIcon={<EditCalendarOutlinedIcon />}
+                  onClick={() => navigate(`/events/${id}/reprogramar`)}
+                >
+                  Reprogramar evento
+                </Button>
+
+                <Button
+                  variant="contained"
+                  color="error"
+                  startIcon={<CancelOutlinedIcon />}
+                  onClick={handleCancel}
+                  disabled={cancelling}
+                >
+                  {cancelling ? 'Cancelando...' : 'Cancelar evento'}
+                </Button>
+              </>
+            )}
+          </Stack>
+        </Stack>
       </Box>
     </Box>
   );

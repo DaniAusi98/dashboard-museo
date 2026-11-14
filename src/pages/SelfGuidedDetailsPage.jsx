@@ -9,10 +9,15 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
 
 import { API_URL } from '../services/api';
 import { authService } from '../lib/auth';
+import useNotifications from '../components/hooks/notification/useNotifications';
+import useDialogs from '../components/hooks/dialog/useDialogs';
 
 function DetailItem({ label, children }) {
   return (
@@ -68,8 +73,12 @@ export default function SelfGuidedDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const { confirm } = useDialogs();
+  const { success, error: showError } = useNotifications();
+
   const [reservation, setReservation] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -100,6 +109,43 @@ export default function SelfGuidedDetailsPage() {
     loadReservation();
   }, [id]);
 
+  const handleCancel = async () => {
+    const confirmed = await confirm(
+      '¿Está seguro de que desea cancelar esta visita?',
+      {
+        title: 'Cancelar visita autoguiada',
+        cancelText: 'Volver',
+        okText: 'Sí, cancelar',
+        severity: 'error',
+      }
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setCancelling(true);
+
+      const response = await authService.authenticatedFetch(
+        `${API_URL}/api/v1/VisitaAutoguiada/${id}/cancel`,
+        {
+          method: 'PUT',
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('No se pudo cancelar la visita.');
+      }
+
+      success('La visita autoguiada fue cancelada correctamente.');
+      navigate('/selfGuidedVisits');
+    } catch (err) {
+      console.error(err);
+      showError(err.message || 'Ocurrió un error al cancelar la visita.');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   if (loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', p: 5 }}>
@@ -115,7 +161,7 @@ export default function SelfGuidedDetailsPage() {
 
         <Button
           startIcon={<ArrowBackIcon />}
-          onClick={() => navigate('/groupVisits')}
+          onClick={() => navigate('/selfGuidedVisits')}
           sx={{ alignSelf: 'flex-start' }}
         >
           Volver a visitas
@@ -123,6 +169,8 @@ export default function SelfGuidedDetailsPage() {
       </Stack>
     );
   }
+
+  const estaCancelada = reservation.estado?.toLowerCase() === 'cancelada';
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -216,12 +264,50 @@ export default function SelfGuidedDetailsPage() {
       </Paper>
 
       <Box sx={{ maxWidth: 900, mx: 'auto', mt: 3 }}>
-        <Button
-          startIcon={<ArrowBackIcon />}
-          onClick={() => navigate('/groupVisits')}
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={2}
+          sx={{
+            justifyContent: 'space-between',
+            alignItems: { xs: 'stretch', sm: 'center' },
+          }}
         >
-          Volver a visitas
-        </Button>
+          <Button
+            startIcon={<ArrowBackIcon />}
+            onClick={() => navigate('/selfGuidedVisits')}
+          >
+            Volver a visitas
+          </Button>
+
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+            sx={{
+              justifyContent: 'flex-end',
+              alignItems: 'center',
+            }}
+          >
+            <Button
+              color="primary"
+              startIcon={<EditCalendarOutlinedIcon />}
+              onClick={() => navigate(`/selfGuidedVisits/${id}/reprogramar`)}
+            >
+              Reprogramar visita
+            </Button>
+
+            {!estaCancelada && (
+              <Button
+                variant="contained"
+                color="error"
+                startIcon={<CancelOutlinedIcon />}
+                onClick={handleCancel}
+                disabled={cancelling}
+              >
+                {cancelling ? 'Cancelando...' : 'Cancelar visita'}
+              </Button>
+            )}
+          </Stack>
+        </Stack>
       </Box>
     </Box>
   );

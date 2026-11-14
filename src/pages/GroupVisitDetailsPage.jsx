@@ -10,8 +10,13 @@ import {
   Typography,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
+
 import { API_URL } from '../services/api';
 import { authService } from '../lib/auth';
+import useNotifications from '../components/hooks/notification/useNotifications';
+import useDialogs from '../components/hooks/dialog/useDialogs';
 
 function DetailItem({ label, children }) {
   return (
@@ -67,8 +72,12 @@ export default function GroupVisitDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const { confirm } = useDialogs();
+  const { success, error: showError } = useNotifications();
+
   const [reservation, setReservation] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -98,9 +107,53 @@ export default function GroupVisitDetailsPage() {
     loadReservation();
   }, [id]);
 
+  const handleCancel = async () => {
+    const confirmed = await confirm(
+      '¿Está seguro de que desea cancelar esta visita?',
+      {
+        title: 'Cancelar visita guiada',
+        cancelText: 'Volver',
+        okText: 'Sí, cancelar',
+        severity: 'error',
+      }
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setCancelling(true);
+
+      const response = await authService.authenticatedFetch(
+        `${API_URL}/api/v1/VisitasGuiadas/${id}/cancel`,
+        {
+          method: 'PUT',
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('No se pudo cancelar la visita.');
+      }
+
+      success('La visita guiada fue cancelada correctamente.');
+      navigate('/groupVisits');
+    } catch (err) {
+      console.error(err);
+      showError(err.message || 'Ocurrió un error al cancelar la visita.');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', p: 5 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          p: 5,
+        }}
+      >
         <CircularProgress />
       </Box>
     );
@@ -108,19 +161,20 @@ export default function GroupVisitDetailsPage() {
 
   if (error || !reservation) {
     return (
-      <Stack spacing={2}>
+      <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
         <Alert severity="error">{error || 'No se encontró la visita.'}</Alert>
 
         <Button
           startIcon={<ArrowBackIcon />}
           onClick={() => navigate('/groupVisits')}
-          sx={{ alignSelf: 'flex-start' }}
         >
           Volver a visitas
         </Button>
       </Stack>
     );
   }
+
+  const estaCancelada = reservation.estado?.toLowerCase() === 'cancelada';
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -145,11 +199,14 @@ export default function GroupVisitDetailsPage() {
           <DetailItem label="Fecha">
             {formatDate(reservation.fechaInicio)}
           </DetailItem>
+
           <DetailItem label="Horario">
             {formatTime(reservation.fechaInicio)} -{' '}
             {formatTime(reservation.fechaFin)}
           </DetailItem>
+
           <DetailItem label="Estado">{reservation.estado || '-'}</DetailItem>
+
           <DetailItem label="Confirmación">
             {reservation.estadoConfirmacion || '-'}
           </DetailItem>
@@ -157,14 +214,19 @@ export default function GroupVisitDetailsPage() {
 
         <DetailSection title="Datos de la institución">
           <DetailItem label="Institución">{reservation.institucion}</DetailItem>
+
           <DetailItem label="País">{reservation.paisInstitucion}</DetailItem>
+
           <DetailItem label="Provincia">
             {reservation.provinciaInstitucion}
           </DetailItem>
+
           <DetailItem label="Localidad">
             {reservation.ciudadInstitucion}
           </DetailItem>
+
           <DetailItem label="Email">{reservation.emailInstitucion}</DetailItem>
+
           <DetailItem label="Teléfono">
             {reservation.telefonoInstitucion}
           </DetailItem>
@@ -174,24 +236,31 @@ export default function GroupVisitDetailsPage() {
           <DetailItem label="Nombre">
             {reservation.nombreSolicitante}
           </DetailItem>
+
           <DetailItem label="Apellido">
             {reservation.apellidoSolicitante}
           </DetailItem>
+
           <DetailItem label="Email">
             {reservation.emailSolicitante?.valor}
           </DetailItem>
+
           <DetailItem label="Teléfono">
             {reservation.telefonoSolicitante?.valor}
           </DetailItem>
+
           <DetailItem label="Nivel educativo">
             {reservation.nivelCurso}
           </DetailItem>
+
           <DetailItem label="Sala / grado / año">
             {reservation.anioCurso}
           </DetailItem>
+
           <DetailItem label="Cantidad de personas">
             {reservation.cantidadPersonas}
           </DetailItem>
+
           <DetailItem label="Temáticas">
             {reservation.tematicasDto?.length
               ? reservation.tematicasDto.map((t) => t.nombre).join(', ')
@@ -203,22 +272,68 @@ export default function GroupVisitDetailsPage() {
           <DetailItem label="Discapacidad o diversidad funcional">
             {reservation.descripcionDiscapacidad}
           </DetailItem>
+
           <DetailItem label="Motivo de la visita">
             {reservation.motivoVisita}
           </DetailItem>
+
           <DetailItem label="Observaciones">
             {reservation.observaciones}
           </DetailItem>
         </DetailSection>
       </Paper>
 
-      <Box sx={{ maxWidth: 900, mx: 'auto', mt: 3 }}>
-        <Button
-          startIcon={<ArrowBackIcon />}
-          onClick={() => navigate('/groupVisits')}
+      <Box
+        sx={{
+          maxWidth: 900,
+          mx: 'auto',
+          mt: 3,
+        }}
+      >
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={2}
+          sx={{
+            justifyContent: 'space-between',
+            alignItems: { xs: 'stretch', sm: 'center' },
+          }}
         >
-          Volver a visitas
-        </Button>
+          <Button
+            startIcon={<ArrowBackIcon />}
+            onClick={() => navigate('/groupVisits')}
+          >
+            Volver a visitas
+          </Button>
+
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+            sx={{
+              justifyContent: 'flex-end',
+              alignItems: 'center',
+            }}
+          >
+            <Button
+              color="primary"
+              startIcon={<EditCalendarOutlinedIcon />}
+              onClick={() => navigate(`/groupVisits/${id}/reprogramar`)}
+            >
+              Reprogramar visita
+            </Button>
+
+            {!estaCancelada && (
+              <Button
+                variant="contained"
+                color="error"
+                startIcon={<CancelOutlinedIcon />}
+                onClick={handleCancel}
+                disabled={cancelling}
+              >
+                {cancelling ? 'Cancelando...' : 'Cancelar visita'}
+              </Button>
+            )}
+          </Stack>
+        </Stack>
       </Box>
     </Box>
   );

@@ -5,12 +5,21 @@ import {
   Select,
   MenuItem,
   Typography,
+  Tooltip,
 } from '@mui/material';
 
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import RefreshIcon from '@mui/icons-material/Refresh';
 
-export default function CalendarToolbar({ calendarRef, view, setView, title }) {
+export default function CalendarToolbar({
+  calendarRef,
+  view,
+  setView,
+  title,
+  onRefresh,
+  loading = false,
+}) {
   const getApi = () => calendarRef.current?.getApi();
 
   const handlePrev = () => getApi()?.prev();
@@ -100,17 +109,34 @@ export default function CalendarToolbar({ calendarRef, view, setView, title }) {
           </Typography>
         </Stack>
 
-        {/* SELECT DERECHA */}
-        <Select
-          size="small"
-          value={view}
-          onChange={handleViewChange}
-          color="inherit"
-        >
-          <MenuItem value="dayGridMonth">Mes</MenuItem>
-          <MenuItem value="timeGridWeek">Semana</MenuItem>
-          <MenuItem value="timeGridDay">Día</MenuItem>
-        </Select>
+        {/* SELECT Y ACTUALIZAR */}
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Select
+            size="small"
+            value={view}
+            onChange={handleViewChange}
+            color="inherit"
+          >
+            <MenuItem value="dayGridMonth">Mes</MenuItem>
+            <MenuItem value="timeGridWeek">Semana</MenuItem>
+            <MenuItem value="timeGridDay">Día</MenuItem>
+          </Select>
+
+          {onRefresh && (
+            <Tooltip title="Actualizar disponibilidad">
+              <span>
+                <IconButton
+                  onClick={onRefresh}
+                  disabled={loading}
+                  size="medium"
+                  color="primary"
+                >
+                  <RefreshIcon />
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
+        </Stack>
       </Stack>
     </Stack>
   );

@@ -66,7 +66,7 @@ const educationListItems = [
     icon: <CalendarMonthRoundedIcon />,
   },
   {
-    text: 'Configuración de visitas grupales',
+    text: 'Horarios de visitas grupales',
     path: '/groupVisitConfiguration',
     icon: <SettingsRoundedIcon />,
   },
@@ -79,7 +79,7 @@ const eventsListItems = [
     icon: <EventRoundedIcon />,
   },
   {
-    text: 'Exhibiciones',
+    text: 'Muestras y Exhibiciones Temporales',
     path: '/exhibition',
     icon: <EventRoundedIcon />,
   },
