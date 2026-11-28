@@ -12,7 +12,7 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
-
+import { useAuth } from '../auth/AuthContext';
 import { API_URL } from '../services/api';
 import { authService } from '../lib/auth';
 import useNotifications from '../components/hooks/notification/useNotifications';
@@ -72,6 +72,7 @@ export default function GroupVisitDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const { hasPermission } = useAuth();
   const { confirm } = useDialogs();
   const { success, error: showError } = useNotifications();
 
@@ -313,15 +314,17 @@ export default function GroupVisitDetailsPage() {
               alignItems: 'center',
             }}
           >
-            <Button
-              color="primary"
-              startIcon={<EditCalendarOutlinedIcon />}
-              onClick={() => navigate(`/groupVisits/${id}/reprogramar`)}
-            >
-              Reprogramar visita
-            </Button>
+            {hasPermission('GuidedVisits.Reschedule') && (
+              <Button
+                color="primary"
+                startIcon={<EditCalendarOutlinedIcon />}
+                onClick={() => navigate(`/groupVisits/${id}/reprogramar`)}
+              >
+                Reprogramar visita
+              </Button>
+            )}
 
-            {!estaCancelada && (
+            {!estaCancelada && hasPermission('GuidedVisits.Cancel') && (
               <Button
                 variant="contained"
                 color="error"

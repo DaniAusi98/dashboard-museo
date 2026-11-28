@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 
 import ActividadEducativaAvailabilityCalendar from './ActividadEducativaAvailabilityCalendar';
+import { validarRecurrenciaActividadEducativa } from './actividadEducativaService';
 import { API_URL } from '../../../services/api';
 import { authService } from '../../../lib/auth';
 import useNotifications from '../../hooks/notification/useNotifications';
@@ -224,7 +225,7 @@ export default function FormularioActividadEducativa() {
   // SELECCIONAR HORARIO
   // =========================
 
-  const handleActEducationConfigurationChange = (configuracion) => {
+  const handleActEducationConfigurationChange = async (configuracion) => {
     const inicio =
       configuracion.fechaInicio && configuracion.horaInicio
         ? `${configuracion.fechaInicio}T${configuracion.horaInicio}`
@@ -234,6 +235,31 @@ export default function FormularioActividadEducativa() {
       configuracion.fechaFin && configuracion.horaFin
         ? `${configuracion.fechaFin}T${configuracion.horaFin}`
         : '';
+
+    if (configuracion.recurrencia) {
+      try {
+        const validacion = await validarRecurrenciaActividadEducativa({
+          inicio,
+          fin,
+          rrule: configuracion.recurrencia,
+          salasIds,
+        });
+
+        if (!validacion.esValida) {
+          notifications.error(validacion.mensaje);
+          return false;
+        }
+      } catch (error) {
+        console.error(
+          'Error al validar la recurrencia de la actividad educativa:',
+          error
+        );
+        notifications.error(
+          'No se pudo validar la recurrencia de la actividad educativa.'
+        );
+        return false;
+      }
+    }
 
     reset(
       {
@@ -249,6 +275,8 @@ export default function FormularioActividadEducativa() {
         keepTouched: true,
       }
     );
+
+    return true;
   };
 
   const inicio = watch('Inicio');

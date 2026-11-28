@@ -8,6 +8,7 @@ import OptionsMenu from './OptionsMenu';
 
 export default function UserMenu({ compact = false, onAction }) {
   const { user } = useAuth();
+  const role = user?.roles?.[0] ?? '';
 
   const firstName = user?.nombre ?? user?.Nombre ?? '';
   const lastName = user?.apellido ?? user?.Apellido ?? '';
@@ -55,19 +56,15 @@ export default function UserMenu({ compact = false, onAction }) {
         >
           {displayName}
         </Typography>
-
-        {!compact && email && (
+        {!compact && role && (
           <Typography
             variant="caption"
             sx={{
               color: 'text.secondary',
               display: 'block',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
             }}
           >
-            {email}
+            {role}
           </Typography>
         )}
       </Box>

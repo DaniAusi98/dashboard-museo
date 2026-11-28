@@ -33,6 +33,7 @@ import { API_URL } from '../../services/api';
 import EventResourceSelector from '../ResourceSelector';
 import ImageUpload from '../ImageUpload';
 import EventAvailabilityCalendar from './EventAvailabilityCalendar';
+import { validarRecurrenciaEvento } from './eventsService';
 
 // =========================================================
 // VALIDACIONES
@@ -309,7 +310,7 @@ const ReprogramarEvento = () => {
   // CAMBIAR CONFIGURACIÓN DEL HORARIO DESDE EL CALENDARIO
   // =========================================================
 
-  const handleEventConfigurationChange = (configuracion) => {
+  const handleEventConfigurationChange = async (configuracion) => {
     const nuevoInicio =
       configuracion.fechaInicio && configuracion.horaInicio
         ? `${configuracion.fechaInicio}T${configuracion.horaInicio}`
@@ -319,6 +320,27 @@ const ReprogramarEvento = () => {
       configuracion.fechaFin && configuracion.horaFin
         ? `${configuracion.fechaFin}T${configuracion.horaFin}`
         : '';
+
+    if (configuracion.recurrencia) {
+      try {
+        const validacion = await validarRecurrenciaEvento({
+          inicio: nuevoInicio,
+          fin: nuevoFin,
+          rrule: configuracion.recurrencia,
+          salasIds,
+          eventoIdExcluir: id,
+        });
+
+        if (!validacion.esValida) {
+          notifications.error(validacion.mensaje);
+          return false;
+        }
+      } catch (error) {
+        console.error('Error al validar la recurrencia:', error);
+        notifications.error('No se pudo validar la recurrencia.');
+        return false;
+      }
+    }
 
     setValue('Inicio', nuevoInicio, {
       shouldValidate: true,
@@ -336,6 +358,7 @@ const ReprogramarEvento = () => {
     });
 
     setRecursosSeleccionados([]);
+    return true;
   };
 
   // =========================================================

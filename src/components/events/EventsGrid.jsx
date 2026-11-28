@@ -3,6 +3,7 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router-dom';
 import EventRepeatIcon from '@mui/icons-material/EventRepeat';
 import { IconButton } from '@mui/material';
+import { useAuth } from '../../auth/AuthContext';
 
 // Formatear fecha.
 function formatDate(value) {
@@ -36,6 +37,7 @@ function formatTime(value) {
 
 export default function EventsGrid({ rows, loading }) {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
 
   // Adaptar los eventos al formato de filas del DataGrid.
   const filas = rows.map((evento) => {
@@ -98,19 +100,21 @@ export default function EventsGrid({ rows, loading }) {
       width: 150,
       sortable: false,
       filterable: false,
-      renderCell: (params) => (
-        <IconButton
-          size="small"
-          color="primary"
-          onClick={(event) => {
-            event.stopPropagation();
-            navigate(`/events/${params.row.id}/reprogramar`);
-          }}
-          title="Reprogramar evento"
-        >
-          <EventRepeatIcon />
-        </IconButton>
-      ),
+
+      renderCell: (params) =>
+        hasPermission('Events.Reschedule') ? (
+          <IconButton
+            size="small"
+            color="primary"
+            onClick={(event) => {
+              event.stopPropagation();
+              navigate(`/events/${params.row.id}/reprogramar`);
+            }}
+            title="Reprogramar evento"
+          >
+            <EventRepeatIcon />
+          </IconButton>
+        ) : null,
     },
   ];
 

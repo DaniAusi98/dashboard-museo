@@ -6,6 +6,7 @@ import {
   getVisitStatusRowClassName,
   visitStatusGridSx,
 } from './visitStatusGridStyles';
+import { useAuth } from '../../auth/AuthContext';
 
 import { useNavigate } from 'react-router-dom';
 
@@ -26,6 +27,7 @@ export default function GroupVisitsSelfGuidedGrid({
   title = 'Visitas autoguiadas',
 }) {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
 
   const columns = [
     {
@@ -79,20 +81,21 @@ export default function GroupVisitsSelfGuidedGrid({
       filterable: false,
       align: 'center',
       headerAlign: 'center',
-      renderCell: (params) => (
-        <Tooltip title="Reprogramar visita">
-          <IconButton
-            color="primary"
-            size="small"
-            onClick={(event) => {
-              event.stopPropagation();
-              navigate(`/selfGuidedVisits/${params.row.id}/reprogramar`);
-            }}
-          >
-            <EventRepeatRoundedIcon />
-          </IconButton>
-        </Tooltip>
-      ),
+      renderCell: (params) =>
+        hasPermission('SelfGuidedVisits.Reschedule') ? (
+          <Tooltip title="Reprogramar visita">
+            <IconButton
+              color="primary"
+              size="small"
+              onClick={(event) => {
+                event.stopPropagation();
+                navigate(`/selfGuidedVisits/${params.row.id}/reprogramar`);
+              }}
+            >
+              <EventRepeatRoundedIcon />
+            </IconButton>
+          </Tooltip>
+        ) : null,
     },
   ];
 

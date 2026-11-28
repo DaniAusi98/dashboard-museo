@@ -52,7 +52,7 @@ export default function BaseCalendarActivityPopover({
 
         {activity?.salas?.length > 0 ? (
           activity.salas.map((sala) => (
-            <Typography key={sala.salaId}>• {sala.nombreSala}</Typography>
+            <Typography key={sala.id}>• {sala.nombre}</Typography>
           ))
         ) : (
           <Typography color="text.secondary">Sin salas asignadas</Typography>

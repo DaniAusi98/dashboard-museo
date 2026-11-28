@@ -10,7 +10,7 @@ import esLocale from '@fullcalendar/core/locales/es';
 import CalendarToolbar from './CalendarToolbar';
 import { getCalendarEvents } from './calendarService';
 import CalendarEventPopover from './popovers/CalendarEventPopover';
-import ActivityTodayGrid from './ActivityTodayGrid';
+import ActivityTodayGrid from './ActivitiesGrid';
 
 export default function MainCalendar() {
   const calendarRef = useRef(null);

@@ -8,9 +8,11 @@ import GroupVisitsCalendar from './GroupVisitsCalendar';
 import GroupVisitsGuidedGrid from './GroupVisitsGuidedGrid';
 import GroupVisitsSelfGuidedGrid from './GroupVisitsSelfGuidedGrid';
 import { useGroupVisits } from './useGroupVisits';
+import { useAuth } from '../../auth/AuthContext';
 
 export default function GroupVisits() {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
 
   const { guidedVisits, selfGuidedVisits, fetchReports } = useGroupVisits();
 
@@ -38,13 +40,15 @@ export default function GroupVisits() {
           Visitas grupales
         </Typography>
 
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => navigate('/guidedTourForm')}
-        >
-          Nueva visita
-        </Button>
+        {hasPermission('GuidedVisits.Create') && (
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => navigate('/guidedTourForm')}
+          >
+            Nueva visita
+          </Button>
+        )}
       </Box>
 
       <GroupVisitsCalendar onDateRangeChange={handleDateRangeChange} />

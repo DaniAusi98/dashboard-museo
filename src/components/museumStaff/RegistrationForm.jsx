@@ -127,10 +127,10 @@ export const SignUpStaffMuseum = () => {
 
       success('Personal registrado correctamente');
 
-      navigate('/SignIn');
+      navigate('/login');
     } catch (err) {
       console.error(err);
-      error('No se pudo registrar el personal');
+      error(err.message || 'No se pudo registrar el personal');
     } finally {
       setLoading(false);
     }

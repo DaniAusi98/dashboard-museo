@@ -13,7 +13,7 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
-
+import { useAuth } from '../auth/AuthContext';
 import { API_URL } from '../services/api';
 import { authService } from '../lib/auth';
 import useNotifications from '../components/hooks/notification/useNotifications';
@@ -72,7 +72,7 @@ function formatTime(value) {
 export default function SelfGuidedDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-
+  const { hasPermission } = useAuth();
   const { confirm } = useDialogs();
   const { success, error: showError } = useNotifications();
 
@@ -287,15 +287,17 @@ export default function SelfGuidedDetailsPage() {
               alignItems: 'center',
             }}
           >
-            <Button
-              color="primary"
-              startIcon={<EditCalendarOutlinedIcon />}
-              onClick={() => navigate(`/selfGuidedVisits/${id}/reprogramar`)}
-            >
-              Reprogramar visita
-            </Button>
+            {hasPermission('SelfGuidedVisits.Reschedule') && (
+              <Button
+                color="primary"
+                startIcon={<EditCalendarOutlinedIcon />}
+                onClick={() => navigate(`/selfGuidedVisits/${id}/reprogramar`)}
+              >
+                Reprogramar visita
+              </Button>
+            )}
 
-            {!estaCancelada && (
+            {!estaCancelada && hasPermission('SelfGuidedVisits.Cancel') && (
               <Button
                 variant="contained"
                 color="error"

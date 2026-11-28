@@ -207,8 +207,8 @@ export default function EducationalActivityPopover({
 
         {activity?.salas?.length > 0 ? (
           activity.salas.map((sala) => (
-            <Typography key={sala.salaId} variant="body2">
-              • {sala.nombreSala}
+            <Typography key={sala.id} variant="body2">
+              • {sala.nombre}
             </Typography>
           ))
         ) : (

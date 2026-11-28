@@ -211,8 +211,8 @@ export default function ExternalEventPopover({
 
         {activity?.salas?.length > 0 ? (
           activity.salas.map((sala) => (
-            <Typography key={sala.salaId} variant="body2">
-              • {sala.nombreSala}
+            <Typography key={sala.id} variant="body2">
+              • {sala.nombre}
             </Typography>
           ))
         ) : (
@@ -228,7 +228,7 @@ export default function ExternalEventPopover({
         {activity?.recursos?.length > 0 ? (
           activity.recursos.map((recurso) => (
             <Typography key={recurso.recursoId} variant="body2">
-              • {recurso.nombreRecurso}
+              • {recurso.recurso?.nombreRecurso || 'Recurso'}
               {recurso.cantidadAsignada ? ` (${recurso.cantidadAsignada})` : ''}
             </Typography>
           ))

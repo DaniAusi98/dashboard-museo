@@ -150,12 +150,13 @@ class AuthService {
   }
 
   isAuthenticated() {
-    const token = this.getToken();
+    const token = localStorage.getItem(this.tokenKey);
 
     if (!token) return false;
 
     try {
       let base64 = token.split('.')[1];
+
       if (!base64) return false;
 
       base64 = base64.replace(/-/g, '+').replace(/_/g, '/');
@@ -165,26 +166,6 @@ class AuthService {
       }
 
       const payload = JSON.parse(atob(base64));
-
-      return !!payload.exp && payload.exp > Date.now() / 1000;
-    } catch {
-      return false;
-    }
-  }
-
-  isAuthenticated() {
-    const token = localStorage.getItem(this.tokenKey);
-
-    if (!token) return false;
-
-    try {
-      const base64 = token.split('.')[1];
-
-      if (!base64) return false;
-
-      const normalized = base64.replace(/-/g, '+').replace(/_/g, '/');
-
-      const payload = JSON.parse(atob(normalized));
 
       return !!payload.exp && payload.exp > Date.now() / 1000;
     } catch {
@@ -215,8 +196,8 @@ class AuthService {
     if (response.status === 401) {
       this.logout();
 
-      if (window.location.pathname !== '/signIn') {
-        window.location.href = '/signIn';
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
       }
     }
 

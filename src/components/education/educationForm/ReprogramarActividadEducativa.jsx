@@ -7,6 +7,7 @@ import ActividadEducativaAvailabilityCalendar from './ActividadEducativaAvailabi
 import { API_URL } from '../../../services/api';
 import { authService } from '../../../lib/auth';
 import useNotifications from '../../hooks/notification/useNotifications';
+import { validarRecurrenciaActividadEducativa } from './actividadEducativaService';
 
 import ImageUpload from '../../ImageUpload';
 import EventResourceSelector from '../../ResourceSelector';
@@ -346,7 +347,7 @@ export default function ReprogramarActividadEducativa() {
   // SELECCIONAR NUEVO HORARIO
   // =====================================================
 
-  const handleActEducationConfigurationChange = (configuracion) => {
+  const handleActEducationConfigurationChange = async (configuracion) => {
     const nuevoInicio =
       configuracion.fechaInicio && configuracion.horaInicio
         ? `${configuracion.fechaInicio}T${configuracion.horaInicio}`
@@ -356,6 +357,32 @@ export default function ReprogramarActividadEducativa() {
       configuracion.fechaFin && configuracion.horaFin
         ? `${configuracion.fechaFin}T${configuracion.horaFin}`
         : '';
+
+    if (configuracion.recurrencia) {
+      try {
+        const validacion = await validarRecurrenciaActividadEducativa({
+          inicio: nuevoInicio,
+          fin: nuevoFin,
+          rrule: configuracion.recurrencia,
+          salasIds,
+          actividadEducativaIdExcluir: id,
+        });
+
+        if (!validacion.esValida) {
+          notifications.error(validacion.mensaje);
+          return false;
+        }
+      } catch (error) {
+        console.error(
+          'Error al validar la recurrencia de la actividad educativa:',
+          error
+        );
+        notifications.error(
+          'No se pudo validar la recurrencia de la actividad educativa.'
+        );
+        return false;
+      }
+    }
 
     reset(
       {
@@ -370,6 +397,8 @@ export default function ReprogramarActividadEducativa() {
         keepTouched: true,
       }
     );
+
+    return true;
   };
 
   // =====================================================

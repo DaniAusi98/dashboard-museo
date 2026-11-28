@@ -19,6 +19,7 @@ import {
   RadioGroup,
   FormControlLabel,
   FormLabel,
+  Divider,
 } from '@mui/material';
 
 import { z } from 'zod';
@@ -48,7 +49,6 @@ export const FormularioVisitasGuiadas = () => {
 
       institucionEmail: z.email('Formato inválido'),
 
-      // UBICACIÓN
       pais: z.string().min(1, 'Seleccione un país'),
       provincia: z.string().min(1, 'Seleccione una provincia'),
       localidad: z.string().min(1, 'Seleccione una localidad'),
@@ -172,7 +172,6 @@ export const FormularioVisitasGuiadas = () => {
   // SUBMIT
   const onSubmit = async (data) => {
     const payload = {
-      // Identificador temporal para las cargas de Recepción
       UsuarioVisitanteId: 'RECEPCION',
 
       NombreSolicitante: data.solicitanteNombre,
@@ -223,14 +222,11 @@ export const FormularioVisitasGuiadas = () => {
         throw new Error('Error al crear la visita');
       }
 
-      // Actualizar disponibilidad
       await calendarRef.current?.refreshAvailability();
 
-      // Limpiar formulario
       reset();
       ubicacionRef.current?.reset();
 
-      // Notificación
       notifications.showAction(
         'Reserva creada exitosamente',
         'La visita guiada fue registrada correctamente.',
@@ -244,6 +240,11 @@ export const FormularioVisitasGuiadas = () => {
       console.error(error);
       notifications.error('Error al crear la visita.');
     }
+  };
+
+  const handleCancel = () => {
+    reset();
+    ubicacionRef.current?.reset();
   };
 
   return (
@@ -288,14 +289,20 @@ export const FormularioVisitasGuiadas = () => {
           Formulario de Reserva de Visita Guiada
         </Typography>
 
-        <Typography variant="subtitle1" sx={{ width: '100%' }}>
-          Complete el formulario para registrar una visita guiada.
-        </Typography>
-
+        {/* ====================================== */}
         {/* DATOS DEL SOLICITANTE */}
+        {/* ====================================== */}
+
+        <Box>
+          <Typography variant="h5" fontWeight={600}>
+            Datos del solicitante
+          </Typography>
+        </Box>
+
+        <Divider />
 
         <FormControl fullWidth margin="normal">
-          <FormLabel sx={{ mb: 1 }}>Nombre del solicitante</FormLabel>
+          <FormLabel sx={{ mb: 1 }}>Nombre</FormLabel>
           <TextField
             fullWidth
             error={!!errors.solicitanteNombre}
@@ -305,7 +312,7 @@ export const FormularioVisitasGuiadas = () => {
         </FormControl>
 
         <FormControl fullWidth margin="normal">
-          <FormLabel sx={{ mb: 1 }}>Apellido del solicitante</FormLabel>
+          <FormLabel sx={{ mb: 1 }}>Apellido</FormLabel>
           <TextField
             fullWidth
             error={!!errors.solicitanteApellido}
@@ -315,7 +322,7 @@ export const FormularioVisitasGuiadas = () => {
         </FormControl>
 
         <FormControl fullWidth margin="normal">
-          <FormLabel sx={{ mb: 1 }}>Email del solicitante</FormLabel>
+          <FormLabel sx={{ mb: 1 }}>Email</FormLabel>
           <TextField
             fullWidth
             error={!!errors.solicitanteEmail}
@@ -325,7 +332,7 @@ export const FormularioVisitasGuiadas = () => {
         </FormControl>
 
         <FormControl fullWidth margin="normal">
-          <FormLabel sx={{ mb: 1 }}>Teléfono del solicitante</FormLabel>
+          <FormLabel sx={{ mb: 1 }}>Teléfono</FormLabel>
           <TextField
             fullWidth
             type="tel"
@@ -335,7 +342,17 @@ export const FormularioVisitasGuiadas = () => {
           />
         </FormControl>
 
+        {/* ====================================== */}
         {/* DATOS DE LA INSTITUCIÓN */}
+        {/* ====================================== */}
+
+        <Box sx={{ mt: 1 }}>
+          <Typography variant="h5" fontWeight={600}>
+            Datos de la institución
+          </Typography>
+        </Box>
+
+        <Divider />
 
         <FormControl fullWidth margin="normal">
           <FormLabel sx={{ mb: 1 }}>Nombre de la institución</FormLabel>
@@ -348,7 +365,7 @@ export const FormularioVisitasGuiadas = () => {
         </FormControl>
 
         <FormControl fullWidth margin="normal">
-          <FormLabel sx={{ mb: 1 }}>Email de la institución</FormLabel>
+          <FormLabel sx={{ mb: 1 }}>Email</FormLabel>
           <TextField
             fullWidth
             error={!!errors.institucionEmail}
@@ -358,7 +375,7 @@ export const FormularioVisitasGuiadas = () => {
         </FormControl>
 
         <FormControl fullWidth margin="normal">
-          <FormLabel sx={{ mb: 1 }}>Teléfono de la institución</FormLabel>
+          <FormLabel sx={{ mb: 1 }}>Teléfono</FormLabel>
           <TextField
             fullWidth
             error={!!errors.institucionTelefono}
@@ -400,6 +417,18 @@ export const FormularioVisitasGuiadas = () => {
             </FormControl>
           )}
         />
+
+        {/* ====================================== */}
+        {/* DATOS DEL GRUPO */}
+        {/* ====================================== */}
+
+        <Box sx={{ mt: 1 }}>
+          <Typography variant="h5" fontWeight={600}>
+            Datos del grupo
+          </Typography>
+        </Box>
+
+        <Divider />
 
         {/* NIVEL EDUCATIVO */}
 
@@ -443,6 +472,7 @@ export const FormularioVisitasGuiadas = () => {
             multiline
             rows={4}
             fullWidth
+            disabled={!esEducativa}
             error={!!errors.anioGrado}
             helperText={errors.anioGrado?.message}
             {...register('anioGrado')}
@@ -481,6 +511,18 @@ export const FormularioVisitasGuiadas = () => {
             {...register('diversidadFuncionalDescripcion')}
           />
         </FormControl>
+
+        {/* ====================================== */}
+        {/* DATOS DE LA VISITA */}
+        {/* ====================================== */}
+
+        <Box sx={{ mt: 1 }}>
+          <Typography variant="h5" fontWeight={600}>
+            Datos de la visita
+          </Typography>
+        </Box>
+
+        <Divider />
 
         {/* PROYECTO ÁULICO */}
 
@@ -559,9 +601,29 @@ export const FormularioVisitasGuiadas = () => {
 
         {/* ENVIAR */}
 
-        <Button type="submit" variant="contained">
-          Registrar visita guiada
-        </Button>
+        {/* BOTONES */}
+
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            mt: 2,
+          }}
+        >
+          <Button
+            type="button"
+            variant="text"
+            color="inherit"
+            onClick={handleCancel}
+          >
+            Cancelar
+          </Button>
+
+          <Button type="submit" variant="contained">
+            Enviar
+          </Button>
+        </Box>
       </Box>
     </Box>
   );

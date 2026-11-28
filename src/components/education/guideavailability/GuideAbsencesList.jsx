@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { authService } from '../../../lib/auth';
 import { API_URL } from '../../../services/api';
 
+import { useAuth } from '../../../auth/AuthContext';
+
 import {
   Alert,
   Box,
@@ -21,6 +23,7 @@ import { DataGrid } from '@mui/x-data-grid';
 
 export default function GuideAbsencesList() {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
 
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -150,17 +153,19 @@ export default function GuideAbsencesList() {
             </span>
           </Tooltip>
 
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => navigate('/guides/absences/register')}
-            sx={{
-              bgcolor: '#c1113b',
-              '&:hover': { bgcolor: '#9f1032' },
-            }}
-          >
-            Registrar ausencia
-          </Button>
+          {hasPermission('GuideAbsences.CreateAll') && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => navigate('/guides/absences/register')}
+              sx={{
+                bgcolor: '#c1113b',
+                '&:hover': { bgcolor: '#9f1032' },
+              }}
+            >
+              Registrar ausencia
+            </Button>
+          )}
         </Stack>
       </Stack>
 

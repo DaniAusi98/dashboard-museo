@@ -19,6 +19,7 @@ import { DataGrid } from '@mui/x-data-grid';
 import EditIcon from '@mui/icons-material/Edit';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import AddIcon from '@mui/icons-material/Add';
+import EventRepeatRoundedIcon from '@mui/icons-material/EventRepeatRounded';
 
 import { authService } from '../../../lib/auth';
 import useNotifications from '../../hooks/notification/useNotifications';
@@ -64,7 +65,7 @@ const PropuestasEventos = () => {
 
   // Navegar al detalle.
   const handleVerDetalle = (id) => {
-    navigate(`/eventos/propuestas/detalle/${id}`);
+    navigate(`/eventProposal/detalle/${id}`);
   };
 
   // Navegar a edición.
@@ -78,12 +79,70 @@ const PropuestasEventos = () => {
   };
 
   // Eliminar propuesta.
-  const handleEliminar = (id) => {
-    // Pendiente de conectar con el endpoint de eliminación.
+  const handleEliminar = () => {
     notifications.info(
       'Falta conectar el endpoint para eliminar la propuesta.'
     );
   };
+
+  // Obtener todas las propuestas.
+  useEffect(() => {
+    const obtenerPropuestas = async () => {
+      try {
+        setCargando(true);
+        setError('');
+
+        const response = await authService.authenticatedFetch(
+          `${API_URL}/api/v1/PropuestaEvento/get-all`,
+          { method: 'GET' }
+        );
+
+        if (!response.ok) {
+          throw new Error('No se pudieron cargar las propuestas.');
+        }
+
+        const resultado = await response.json();
+
+        setPropuestas(resultado?.data?.items ?? []);
+      } catch (err) {
+        const mensaje =
+          err.message || 'Ocurrió un error al cargar las propuestas.';
+
+        setError(mensaje);
+        notifications.error(mensaje);
+      } finally {
+        setCargando(false);
+      }
+    };
+
+    obtenerPropuestas();
+  }, []);
+
+  // Adaptar las propuestas al formato de filas del DataGrid.
+  const filas = propuestas.map((propuesta) => {
+    const evento = propuesta.evento;
+
+    const inicio = evento?.horario?.inicio;
+    const fin = evento?.horario?.fin;
+
+    return {
+      id: propuesta.id,
+      eventoId: propuesta.eventoId,
+      titulo: evento?.titulo || 'Sin título',
+      tipoEvento: evento?.tipoEvento || 'Sin tipo',
+
+      fechaHorario: inicio
+        ? `${formatearFecha(inicio)} | ${formatearHora(inicio)} – ${formatearHora(fin)} hs`
+        : 'No disponible',
+      responsable: evento?.nombreyApellidoResponsable || 'No disponible',
+      salas:
+        evento?.salaDtos?.length > 0
+          ? evento.salaDtos.map((sala) => sala.nombre).join(', ')
+          : 'Sin salas',
+
+      formularioCompletado: propuesta.formularioCompletado,
+    };
+  });
 
   // Columnas del DataGrid.
   const columnas = [
@@ -106,6 +165,12 @@ const PropuestasEventos = () => {
       minWidth: 190,
     },
     {
+      field: 'responsable',
+      headerName: 'Responsable',
+      flex: 1,
+      minWidth: 180,
+    },
+    {
       field: 'salas',
       headerName: 'Salas',
       flex: 1.4,
@@ -122,10 +187,12 @@ const PropuestasEventos = () => {
       renderCell: (params) => (
         <Stack
           direction="row"
-          alignItems="center"
-          justifyContent="center"
-          spacing={1}
-          sx={{ height: '100%' }}
+          sx={{
+            height: '100%',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 1,
+          }}
         >
           <Tooltip title="Editar propuesta">
             <IconButton
@@ -136,7 +203,7 @@ const PropuestasEventos = () => {
                 handleEditar(params.row.id);
               }}
             >
-              <EditIcon fontSize="small" />
+              <EventRepeatRoundedIcon fontSize="small" />
             </IconButton>
           </Tooltip>
 
@@ -146,7 +213,7 @@ const PropuestasEventos = () => {
               color="error"
               onClick={(event) => {
                 event.stopPropagation();
-                handleEliminar(params.row.id);
+                handleEliminar();
               }}
             >
               <EventBusyIcon fontSize="small" />
@@ -156,62 +223,6 @@ const PropuestasEventos = () => {
       ),
     },
   ];
-
-  // Obtener todas las propuestas.
-  useEffect(() => {
-    const obtenerPropuestas = async () => {
-      try {
-        setCargando(true);
-        setError('');
-
-        const response = await authService.authenticatedFetch(
-          `${API_URL}/api/v1/PropuestaEvento/get-all`,
-          { method: 'GET' }
-        );
-
-        if (!response.ok) {
-          throw new Error('No se pudieron cargar las propuestas.');
-        }
-
-        const resultado = await response.json();
-
-        setPropuestas(resultado?.data?.items ?? []);
-      } catch (err) {
-        setError(err.message || 'Ocurrió un error al cargar las propuestas.');
-
-        notifications.error(err.message || 'Error al obtener las propuestas.');
-      } finally {
-        setCargando(false);
-      }
-    };
-
-    obtenerPropuestas();
-  }, []);
-
-  // Adaptar las propuestas al formato de filas del DataGrid.
-  const filas = propuestas.map((propuesta) => {
-    const evento = propuesta.evento;
-
-    const inicio = evento?.horario?.inicio;
-    const fin = evento?.horario?.fin;
-
-    return {
-      id: propuesta.eventoId,
-      titulo: evento?.titulo || 'Sin título',
-      tipoEvento: evento?.tipoEvento || 'Sin tipo',
-
-      fechaHorario: inicio
-        ? `${formatearFecha(inicio)} | ${formatearHora(inicio)} – ${formatearHora(fin)} hs`
-        : 'No disponible',
-
-      salas:
-        evento?.salaDtos?.length > 0
-          ? evento.salaDtos.map((sala) => sala.nombre).join(', ')
-          : 'Sin salas',
-
-      formularioCompletado: propuesta.formularioCompletado,
-    };
-  });
 
   if (cargando) {
     return (
@@ -275,7 +286,7 @@ const PropuestasEventos = () => {
                 autoHeight
                 density="standard"
                 rowHeight={56}
-                disableRowSelectionOnClick={false}
+                disableRowSelectionOnClick
                 onRowClick={(params) => handleVerDetalle(params.row.id)}
                 pageSizeOptions={[10, 25, 50, 100]}
                 getRowClassName={(params) =>
@@ -328,7 +339,6 @@ const PropuestasEventos = () => {
               {/* Referencias de colores */}
               <Stack
                 direction="row"
-                spacing={3}
                 sx={{
                   mt: 2,
                   pt: 2,
@@ -338,7 +348,13 @@ const PropuestasEventos = () => {
                   gap: 2,
                 }}
               >
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack
+                  direction="row"
+                  sx={{
+                    alignItems: 'center',
+                    gap: 1,
+                  }}
+                >
                   <Box
                     sx={{
                       width: 16,
@@ -354,7 +370,13 @@ const PropuestasEventos = () => {
                   </Typography>
                 </Stack>
 
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack
+                  direction="row"
+                  sx={{
+                    alignItems: 'center',
+                    gap: 1,
+                  }}
+                >
                   <Box
                     sx={{
                       width: 16,

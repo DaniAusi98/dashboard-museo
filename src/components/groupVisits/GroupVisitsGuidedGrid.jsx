@@ -16,6 +16,7 @@ import {
 } from './visitStatusGridStyles';
 
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../auth/AuthContext';
 
 function formatDate(value) {
   return new Date(value).toLocaleDateString('es-AR');
@@ -34,6 +35,7 @@ export default function GroupVisitsGuidedGrid({
   title = 'Visitas guiadas',
 }) {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
 
   const columns = [
     {
@@ -101,20 +103,21 @@ export default function GroupVisitsGuidedGrid({
       filterable: false,
       align: 'center',
       headerAlign: 'center',
-      renderCell: (params) => (
-        <Tooltip title="Reprogramar visita">
-          <IconButton
-            color="primary"
-            size="small"
-            onClick={(event) => {
-              event.stopPropagation();
-              navigate(`/groupVisits/${params.row.id}/reprogramar`);
-            }}
-          >
-            <EventRepeatRoundedIcon />
-          </IconButton>
-        </Tooltip>
-      ),
+      renderCell: (params) =>
+        hasPermission('GuidedVisits.Reschedule') ? (
+          <Tooltip title="Reprogramar visita">
+            <IconButton
+              color="primary"
+              size="small"
+              onClick={(event) => {
+                event.stopPropagation();
+                navigate(`/groupVisits/${params.row.id}/reprogramar`);
+              }}
+            >
+              <EventRepeatRoundedIcon />
+            </IconButton>
+          </Tooltip>
+        ) : null,
     },
   ];
 
@@ -134,13 +137,15 @@ export default function GroupVisitsGuidedGrid({
       >
         <Typography variant="h6">{title}</Typography>
 
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => navigate('/guidedTourForm')}
-        >
-          Nueva visita
-        </Button>
+        {hasPermission('GuidedVisits.Create') && (
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => navigate('/guidedTourForm')}
+          >
+            Nueva visita
+          </Button>
+        )}
       </Box>
 
       <DataGrid

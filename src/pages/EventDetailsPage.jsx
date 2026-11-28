@@ -10,7 +10,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-
+import { useAuth } from '../auth/AuthContext';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
@@ -90,6 +90,7 @@ function formatBoolean(value) {
 export default function EventDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
 
   const { confirm } = useDialogs();
   const { success, error: showError } = useNotifications();
@@ -362,23 +363,27 @@ export default function EventDetailsPage() {
           >
             {!estaCancelado && (
               <>
-                <Button
-                  color="primary"
-                  startIcon={<EditCalendarOutlinedIcon />}
-                  onClick={() => navigate(`/events/${id}/reprogramar`)}
-                >
-                  Reprogramar evento
-                </Button>
+                {hasPermission('Events.Reschedule') && (
+                  <Button
+                    color="primary"
+                    startIcon={<EditCalendarOutlinedIcon />}
+                    onClick={() => navigate(`/events/${id}/reprogramar`)}
+                  >
+                    Reprogramar evento
+                  </Button>
+                )}
 
-                <Button
-                  variant="contained"
-                  color="error"
-                  startIcon={<CancelOutlinedIcon />}
-                  onClick={handleCancel}
-                  disabled={cancelling}
-                >
-                  {cancelling ? 'Cancelando...' : 'Cancelar evento'}
-                </Button>
+                {hasPermission('Events.Cancel') && (
+                  <Button
+                    variant="contained"
+                    color="error"
+                    startIcon={<CancelOutlinedIcon />}
+                    onClick={handleCancel}
+                    disabled={cancelling}
+                  >
+                    {cancelling ? 'Cancelando...' : 'Cancelar evento'}
+                  </Button>
+                )}
               </>
             )}
           </Stack>

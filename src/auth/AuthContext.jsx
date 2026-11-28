@@ -7,6 +7,10 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const hasPermission = (permission) => {
+    return user?.permissions?.includes(permission) ?? false;
+  };
+
   // RECUPERAR SESIÓN AL INICIAR LA APP
   useEffect(() => {
     const loadUser = async () => {
@@ -30,9 +34,7 @@ export function AuthProvider({ children }) {
   // LOGIN
   const login = async (email, password) => {
     const result = await authService.login(email, password);
-
     setUser(result.user);
-
     return result;
   };
 
@@ -53,6 +55,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
+    hasPermission,
     isAuthenticated: !!user && authService.isAuthenticated(),
   };
 

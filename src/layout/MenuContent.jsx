@@ -16,6 +16,12 @@ import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
 import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 
+import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
+
+import MeetingRoomRoundedIcon from '@mui/icons-material/MeetingRoomRounded';
+import ManageAccountsRoundedIcon from '@mui/icons-material/ManageAccountsRounded';
+import { useAuth } from '../auth/AuthContext';
+
 const mainListItems = [
   {
     text: 'Calendario General',
@@ -26,26 +32,33 @@ const mainListItems = [
     text: 'Visitas Grupales',
     path: '/groupVisits',
     icon: <GroupsRoundedIcon />,
+    permissions: ['GuidedVisits.View', 'SelfGuidedVisits.View'],
   },
   {
     text: 'Eventos y Actividades',
     path: '/eventsActivities',
     icon: <EventRoundedIcon />,
+    permissions: ['Events.View', 'TemporaryExhibitions.View'],
   },
   {
     text: 'Educación',
     path: '/education',
     icon: <SchoolRoundedIcon />,
+    permissions: ['EducationalActivities.View', 'GuidedVisits.View'],
   },
+
   {
-    text: 'Configuracion de Horario',
-    path: '/museumHours',
-    icon: <SettingsRoundedIcon />,
+    text: 'Propuestas de eventos',
+    path: '/eventProposal',
+    icon: <DescriptionRoundedIcon />,
+    permissions: ['Proposals.View'],
   },
+
   {
     text: 'Reportes',
     path: '/reports',
     icon: <AssessmentRoundedIcon />,
+    permissions: ['Reports.View'],
   },
 ];
 
@@ -54,21 +67,25 @@ const educationListItems = [
     text: 'Actividades educativas',
     path: '/education',
     icon: <SchoolRoundedIcon />,
+    permissions: ['EducationalActivities.View'],
   },
   {
     text: 'Guías',
     path: '/guides',
     icon: <GroupsRoundedIcon />,
+    permissions: ['Guides.View'],
   },
   {
     text: 'Disponibilidad de guías',
     path: '/guideAvailability',
     icon: <CalendarMonthRoundedIcon />,
+    permissions: ['GuideAbsences.ViewAll', 'GuideAbsences.ViewOwn'],
   },
   {
     text: 'Horarios de visitas grupales',
     path: '/groupVisitConfiguration',
     icon: <SettingsRoundedIcon />,
+    permissions: ['GuidedVisitsConfiguration.View'],
   },
 ];
 
@@ -77,42 +94,81 @@ const eventsListItems = [
     text: 'Eventos',
     path: '/eventsActivities',
     icon: <EventRoundedIcon />,
+    permissions: ['Events.View'],
   },
   {
     text: 'Muestras y Exhibiciones Temporales',
     path: '/exhibition',
     icon: <EventRoundedIcon />,
+    permissions: ['TemporaryExhibitions.View'],
   },
   {
     text: 'Propuestas de eventos',
     path: '/eventProposal',
     icon: <DescriptionRoundedIcon />,
+    permissions: ['Proposals.View'],
   },
 ];
 
 const secondaryListItems = [
   {
-    text: 'Configuración',
-    path: '/settings',
-    icon: <SettingsRoundedIcon />,
+    text: 'Salas y Recursos',
+    path: '/roomsAndResources',
+    icon: <MeetingRoomRoundedIcon />,
+    permissions: ['Rooms.View', 'Resources.View'],
+  },
+  {
+    text: 'Configuracion de horario apertura',
+    path: '/museumHours',
+    icon: <ScheduleRoundedIcon />,
+    permissions: ['MuseumSchedules.View'],
+  },
+  {
+    text: 'Administración de usuarios',
+    path: '/usersManagement',
+    icon: <ManageAccountsRoundedIcon />,
+    permissions: ['Users.View'],
   },
 ];
 
 const reportsListItems = [
   {
+    text: 'Reporte Actividades',
+    path: '/reports',
+    icon: <GroupsRoundedIcon />,
+    permissions: ['Reports.View'],
+  },
+  {
     text: 'Visitas Grupales',
     path: '/reports/groupVisits',
     icon: <GroupsRoundedIcon />,
+    permissions: ['Reports.View'],
   },
   {
     text: 'Eventos',
     path: '/reports/events',
     icon: <EventRoundedIcon />,
+    permissions: ['Reports.View'],
+  },
+  {
+    text: 'Actividades Educativas',
+    path: '/reports/educationalActivities',
+    icon: <SchoolRoundedIcon />,
+    permissions: ['Reports.View'],
   },
 ];
 
 export default function MenuContent({ onNavigate }) {
   const location = useLocation();
+  const { hasPermission } = useAuth();
+
+  // Un elemento sin permisos configurados es visible para todos.
+  const filterByPermissions = (items) =>
+    items.filter(
+      (item) =>
+        !item.permissions ||
+        item.permissions.some((permission) => hasPermission(permission))
+    );
 
   const isReportsMenu = location.pathname.startsWith('/reports');
 
@@ -129,13 +185,16 @@ export default function MenuContent({ onNavigate }) {
     location.pathname.startsWith('/exhibition') ||
     location.pathname.startsWith('/eventos');
 
-  const listItems = isReportsMenu
+  const currentList = isReportsMenu
     ? reportsListItems
     : isEducationMenu
       ? educationListItems
       : isEventsMenu
         ? eventsListItems
         : mainListItems;
+
+  const listItems = filterByPermissions(currentList);
+  const secondaryItems = filterByPermissions(secondaryListItems);
 
   const isSubMenu = isReportsMenu || isEducationMenu || isEventsMenu;
 
@@ -174,7 +233,7 @@ export default function MenuContent({ onNavigate }) {
       </List>
 
       <List dense>
-        {secondaryListItems.map((item) => (
+        {secondaryItems.map((item) => (
           <ListItem key={item.text} disablePadding sx={{ display: 'block' }}>
             <ListItemButton
               component={NavLink}

@@ -360,14 +360,20 @@ const EventAvailabilityCalendar = forwardRef(
     // CONFIGURACIÓN FINAL DEL EVENTO
     // =========================================================
 
-    const handleConfigurationChange = (configuracion) => {
-      onEventConfigurationChange?.(configuracion);
+    const handleConfigurationChange = async (configuracion) => {
+      const aceptado = await onEventConfigurationChange?.(configuracion);
+
+      if (aceptado === false) {
+        return false;
+      }
 
       document.activeElement?.blur();
 
       setConfigurationOpen(false);
       setInitialDates(null);
       setConfigurationPosition(null);
+
+      return true;
     };
 
     // =========================================================

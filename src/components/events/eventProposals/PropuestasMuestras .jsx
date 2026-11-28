@@ -19,12 +19,12 @@ import { DataGrid } from '@mui/x-data-grid';
 import EditIcon from '@mui/icons-material/Edit';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import AddIcon from '@mui/icons-material/Add';
+import EventRepeatRoundedIcon from '@mui/icons-material/EventRepeatRounded';
 
 import { authService } from '../../../lib/auth';
 import useNotifications from '../../hooks/notification/useNotifications';
 import { API_URL } from '../../../services/api';
 
-// Formatear fecha.
 const formatearFecha = (fecha) => {
   if (!fecha) return 'No disponible';
 
@@ -47,30 +47,28 @@ const PropuestasMuestras = () => {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
 
-  // Navegar al detalle.
+  // Ver detalle de la propuesta.
   const handleVerDetalle = (id) => {
-    navigate(`/muestras/propuestas/detalle/${id}`);
+    navigate(`/eventProposal/detalle-muestra/${id}`);
   };
 
-  // Navegar a edición.
+  // Editar propuesta.
   const handleEditar = (id) => {
     navigate(`/muestras/propuestas/editar/${id}`);
   };
 
-  // Crear nueva propuesta.
+  // Crear propuesta.
   const handleCrear = () => {
     navigate('/exhibition-proposal-form');
   };
 
   // Eliminar propuesta.
   const handleEliminar = (id) => {
-    // Pendiente de conectar con el endpoint de eliminación.
     notifications.info(
       'Falta conectar el endpoint para eliminar la propuesta.'
     );
   };
 
-  // Columnas del DataGrid.
   const columnas = [
     {
       field: 'titulo',
@@ -113,10 +111,12 @@ const PropuestasMuestras = () => {
       renderCell: (params) => (
         <Stack
           direction="row"
-          alignItems="center"
-          justifyContent="center"
-          spacing={1}
-          sx={{ height: '100%' }}
+          sx={{
+            height: '100%',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 1,
+          }}
         >
           <Tooltip title="Editar propuesta">
             <IconButton
@@ -127,7 +127,7 @@ const PropuestasMuestras = () => {
                 handleEditar(params.row.id);
               }}
             >
-              <EditIcon fontSize="small" />
+              <EventRepeatRoundedIcon fontSize="small" />
             </IconButton>
           </Tooltip>
 
@@ -148,7 +148,6 @@ const PropuestasMuestras = () => {
     },
   ];
 
-  // Obtener todas las propuestas de muestras.
   useEffect(() => {
     const obtenerPropuestas = async () => {
       try {
@@ -181,12 +180,16 @@ const PropuestasMuestras = () => {
     obtenerPropuestas();
   }, []);
 
-  // Adaptar las propuestas al formato de filas del DataGrid.
+  // Preparar filas para el DataGrid.
   const filas = propuestas.map((propuesta) => {
     const muestra = propuesta.muestraDto;
 
     return {
-      id: propuesta.muestraTemporalId,
+      // ID de la propuesta: es el que necesita el endpoint de detalle.
+      id: propuesta.id,
+
+      muestraTemporalId: propuesta.muestraTemporalId,
+
       titulo: muestra?.tituloPropuesta || 'Sin título',
 
       responsable: muestra?.nombreApellidoResponsable || 'No disponible',
@@ -235,7 +238,6 @@ const PropuestasMuestras = () => {
       }}
     >
       <Stack spacing={3}>
-        {/* Título y botón de creación */}
         <Stack
           sx={{
             flexDirection: { xs: 'column', sm: 'row' },
@@ -266,7 +268,7 @@ const PropuestasMuestras = () => {
                 autoHeight
                 density="standard"
                 rowHeight={56}
-                disableRowSelectionOnClick={false}
+                disableRowSelectionOnClick
                 onRowClick={(params) => handleVerDetalle(params.row.id)}
                 pageSizeOptions={[10, 25, 50, 100]}
                 getRowClassName={(params) =>
@@ -316,7 +318,6 @@ const PropuestasMuestras = () => {
                 }}
               />
 
-              {/* Referencias de colores */}
               <Stack
                 direction="row"
                 spacing={3}
@@ -329,7 +330,13 @@ const PropuestasMuestras = () => {
                   gap: 2,
                 }}
               >
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack
+                  direction="row"
+                  sx={{
+                    alignItems: 'center',
+                    gap: 1,
+                  }}
+                >
                   <Box
                     sx={{
                       width: 16,
@@ -345,7 +352,13 @@ const PropuestasMuestras = () => {
                   </Typography>
                 </Stack>
 
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack
+                  direction="row"
+                  sx={{
+                    alignItems: 'center',
+                    gap: 1,
+                  }}
+                >
                   <Box
                     sx={{
                       width: 16,

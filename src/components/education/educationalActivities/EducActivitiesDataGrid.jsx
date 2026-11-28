@@ -3,7 +3,7 @@ import { Box, Typography, Button, IconButton, Tooltip } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EventRepeatIcon from '@mui/icons-material/EventRepeat';
 import { DataGrid } from '@mui/x-data-grid';
-
+import { useAuth } from '../../../auth/AuthContext';
 function formatDate(value) {
   if (!value) return '-';
 
@@ -33,7 +33,7 @@ export default function EducActivitiesDataGrid({
   title = 'Actividades Educativas',
 }) {
   const navigate = useNavigate();
-
+  const { hasPermission } = useAuth();
   const handleRowClick = (params) => {
     navigate(`/education/activity-details/${params.row.id}`);
   };
@@ -124,19 +124,20 @@ export default function EducActivitiesDataGrid({
       width: 90,
       sortable: false,
       filterable: false,
-      renderCell: (params) => (
-        <Tooltip title="Reprogramar actividad">
-          <IconButton
-            color="primary"
-            onClick={(event) => {
-              event.stopPropagation();
-              navigate(`/education/activities/${params.row.id}/reprogramar`);
-            }}
-          >
-            <EventRepeatIcon />
-          </IconButton>
-        </Tooltip>
-      ),
+      renderCell: (params) =>
+        hasPermission('EducationalActivities.Reschedule') ? (
+          <Tooltip title="Reprogramar actividad">
+            <IconButton
+              color="primary"
+              onClick={(event) => {
+                event.stopPropagation();
+                navigate(`/education/activities/${params.row.id}/reprogramar`);
+              }}
+            >
+              <EventRepeatIcon />
+            </IconButton>
+          </Tooltip>
+        ) : null,
     },
   ];
 
@@ -153,13 +154,15 @@ export default function EducActivitiesDataGrid({
       >
         <Typography variant="h6">{title}</Typography>
 
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => navigate('/education/activityForm')}
-        >
-          Nueva actividad
-        </Button>
+        {hasPermission('EducationalActivities.Create') && (
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => navigate('/education/activityForm')}
+          >
+            Nueva actividad
+          </Button>
+        )}
       </Box>
 
       <DataGrid

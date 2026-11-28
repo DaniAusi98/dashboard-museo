@@ -12,11 +12,12 @@ import AddIcon from '@mui/icons-material/Add';
 
 import useDialogs from '../../../components/hooks/dialog/useDialogs';
 import useNotifications from '../../../components/hooks/notification/useNotifications';
-
+import { useAuth } from '../../../auth/AuthContext';
 export default function GuideList() {
   const navigate = useNavigate();
   const { confirm } = useDialogs();
   const notifications = useNotifications();
+  const { hasPermission } = useAuth();
 
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -140,18 +141,27 @@ export default function GuideList() {
       headerName: 'Acciones',
       width: 110,
       getActions: ({ row }) => [
-        <GridActionsCellItem
-          key="edit-item"
-          icon={<EditIcon />}
-          label="Editar guía"
-          onClick={handleRowEdit(row)}
-        />,
-        <GridActionsCellItem
-          key="delete-item"
-          icon={<DeleteIcon />}
-          label="Eliminar guía"
-          onClick={handleRowDelete(row)}
-        />,
+        ...(hasPermission('Guides.Edit')
+          ? [
+              <GridActionsCellItem
+                key="edit-item"
+                icon={<EditIcon />}
+                label="Editar guía"
+                onClick={handleRowEdit(row)}
+              />,
+            ]
+          : []),
+
+        ...(hasPermission('Guides.Delete')
+          ? [
+              <GridActionsCellItem
+                key="delete-item"
+                icon={<DeleteIcon />}
+                label="Eliminar guía"
+                onClick={handleRowDelete(row)}
+              />,
+            ]
+          : []),
       ],
     },
   ];
@@ -171,13 +181,15 @@ export default function GuideList() {
           Guías
         </Typography>
 
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => navigate('/guides/register')}
-        >
-          Registrar guía
-        </Button>
+        {hasPermission('Guides.Create') && (
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => navigate('/guides/register')}
+          >
+            Registrar guía
+          </Button>
+        )}
       </Stack>
 
       {error && (

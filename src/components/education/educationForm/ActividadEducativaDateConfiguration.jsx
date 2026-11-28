@@ -384,6 +384,13 @@ const ActividadEducativaDateConfiguration = ({
       return false;
     }
 
+    if (fechaFin.isBefore(fechaInicio, 'day')) {
+      setError(
+        'La fecha de finalización no puede ser anterior a la fecha de inicio.'
+      );
+      return false;
+    }
+
     if (!todoElDia && (!horaInicio || !horaFin)) {
       setError('Seleccione un horario de inicio y finalización.');
       return false;
@@ -460,6 +467,25 @@ const ActividadEducativaDateConfiguration = ({
         (minutosFin - minutosInicio) % 30 !== 0
       ) {
         setError('Los horarios deben respetar intervalos de 30 minutos.');
+        return false;
+      }
+
+      const esDiaOperativo = (fecha) => fecha.day() !== 0 && fecha.day() !== 6;
+      const inicioEnHorarioOperativo =
+        esDiaOperativo(fechaInicio) &&
+        horaInicio.hour() >= 9 &&
+        horaInicio.hour() < 20;
+      const finEnHorarioOperativo =
+        esDiaOperativo(fechaFin) &&
+        (horaFin.hour() > 9 ||
+          (horaFin.hour() === 9 && horaFin.minute() >= 0)) &&
+        (horaFin.hour() < 20 ||
+          (horaFin.hour() === 20 && horaFin.minute() === 0));
+
+      if (!inicioEnHorarioOperativo || !finEnHorarioOperativo) {
+        setError(
+          'El inicio y el fin deben estar dentro del horario operativo, de lunes a viernes entre las 09:00 y las 20:00.'
+        );
         return false;
       }
     }
@@ -636,9 +662,9 @@ const ActividadEducativaDateConfiguration = ({
 
           // Domingo = 0 y sábado = 6.
           if (diaSemana !== 0 && diaSemana !== 6) {
-            let bloqueActual = fechaActual.hour(8).minute(0).second(0);
+            let bloqueActual = fechaActual.hour(9).minute(0).second(0);
 
-            const finDelDia = fechaActual.hour(21).minute(0).second(0);
+            const finDelDia = fechaActual.hour(20).minute(0).second(0);
 
             while (bloqueActual.isBefore(finDelDia)) {
               const siguienteBloque = bloqueActual.add(30, 'minute');
@@ -667,7 +693,7 @@ const ActividadEducativaDateConfiguration = ({
         continue;
       }
 
-      // Para horarios normales se valida cada bloque de 30 minutos.
+      // Para horarios normales se validan los bloques operativos que intersectan el período.
       const inicioOcurrencia = fechaOcurrencia
         .hour(horaInicio.hour())
         .minute(horaInicio.minute())
@@ -678,26 +704,46 @@ const ActividadEducativaDateConfiguration = ({
         .minute(horaFin.minute())
         .second(0);
 
-      let bloqueActual = inicioOcurrencia;
+      let fechaActual = fechaOcurrencia.startOf('day');
 
-      while (bloqueActual.isBefore(finOcurrencia)) {
-        const siguienteBloque = bloqueActual.add(30, 'minute');
+      while (
+        fechaActual.isBefore(fechaFinOcurrencia, 'day') ||
+        fechaActual.isSame(fechaFinOcurrencia, 'day')
+      ) {
+        if (fechaActual.day() !== 0 && fechaActual.day() !== 6) {
+          for (let hora = 9; hora < 20; hora++) {
+            for (const minuto of [0, 30]) {
+              const inicioSlot = fechaActual
+                .hour(hora)
+                .minute(minuto)
+                .second(0);
+              const finSlot = inicioSlot.add(30, 'minute');
+              const slotIntersectaIntervalo =
+                inicioSlot.isBefore(finOcurrencia) &&
+                finSlot.isAfter(inicioOcurrencia);
 
-        const slot = buscarSlot(slots, bloqueActual, siguienteBloque);
+              if (!slotIntersectaIntervalo) {
+                continue;
+              }
 
-        if (!slot || slot.disponible !== true) {
-          const fecha = bloqueActual.format('DD/MM/YYYY');
-          const horario = `${bloqueActual.format('HH:mm')} - ${siguienteBloque.format('HH:mm')}`;
+              const slot = buscarSlot(slots, inicioSlot, finSlot);
 
-          return {
-            disponible: false,
-            mensaje: `El horario no está disponible el ${fecha}, de ${horario}. ${
-              slot?.mensaje || 'El bloque no se encuentra disponible.'
-            }`,
-          };
+              if (!slot || slot.disponible !== true) {
+                const fecha = inicioSlot.format('DD/MM/YYYY');
+                const horario = `${inicioSlot.format('HH:mm')} - ${finSlot.format('HH:mm')}`;
+
+                return {
+                  disponible: false,
+                  mensaje: `El horario no está disponible el ${fecha}, de ${horario}. ${
+                    slot?.mensaje || 'El bloque no se encuentra disponible.'
+                  }`,
+                };
+              }
+            }
+          }
         }
 
-        bloqueActual = siguienteBloque;
+        fechaActual = fechaActual.add(1, 'day');
       }
     }
 
@@ -770,7 +816,12 @@ const ActividadEducativaDateConfiguration = ({
         recurrencia: construirRRule(),
       };
 
-      onActivityConfigurationChange(configuracion);
+      const aceptado = await onActivityConfigurationChange(configuracion);
+
+      if (aceptado === false) {
+        return;
+      }
+
       onClose?.();
     } catch (err) {
       console.error('Error validando disponibilidad:', err);
@@ -787,6 +838,10 @@ const ActividadEducativaDateConfiguration = ({
   // RENDER
   // =========================================================
 
+  const mostrarFechaFin =
+    todoElDia ||
+    Boolean(fechaInicio && fechaFin && !fechaFin.isSame(fechaInicio, 'day'));
+
   return (
     <Stack spacing={2.5}>
       <Stack
@@ -799,11 +854,25 @@ const ActividadEducativaDateConfiguration = ({
       >
         <DatePicker
           label="Fecha de inicio"
+          format="DD/MM/YYYY"
           value={fechaInicio}
           onChange={(value) => {
+            const fechaFinCoincideConInicio =
+              fechaInicio && fechaFin && fechaFin.isSame(fechaInicio, 'day');
+
             setFechaInicio(value);
 
-            if (!fechaFin || (value && value.isAfter(fechaFin, 'day'))) {
+            if (!value) {
+              setFechaFin(null);
+              setError('');
+              return;
+            }
+
+            if (
+              !fechaFin ||
+              fechaFinCoincideConInicio ||
+              fechaFin.isBefore(value, 'day')
+            ) {
               setFechaFin(value);
             }
 
@@ -831,33 +900,36 @@ const ActividadEducativaDateConfiguration = ({
                 textField: { fullWidth: true },
               }}
             />
-
-            <TimePicker
-              label="Hasta"
-              value={horaFin}
-              onChange={(value) => {
-                setHoraFin(value);
-                setError('');
-              }}
-              ampm={false}
-              format="HH:mm"
-              sx={{ flex: 1 }}
-              slotProps={{
-                textField: { fullWidth: true },
-              }}
-            />
           </>
         )}
 
-        {todoElDia && (
+        {mostrarFechaFin && (
           <DatePicker
             label="Fecha de finalización"
+            format="DD/MM/YYYY"
             value={fechaFin}
             minDate={fechaInicio || undefined}
             onChange={(value) => {
               setFechaFin(value);
               setError('');
             }}
+            sx={{ flex: 1 }}
+            slotProps={{
+              textField: { fullWidth: true },
+            }}
+          />
+        )}
+
+        {!todoElDia && (
+          <TimePicker
+            label="Hasta"
+            value={horaFin}
+            onChange={(value) => {
+              setHoraFin(value);
+              setError('');
+            }}
+            ampm={false}
+            format="HH:mm"
             sx={{ flex: 1 }}
             slotProps={{
               textField: { fullWidth: true },

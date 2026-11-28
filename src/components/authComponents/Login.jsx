@@ -201,7 +201,7 @@ export const Login = () => {
 
         <Typography sx={{ textAlign: 'center' }}>
           Don&apos;t have an account?{' '}
-          <Link component={RouterLink} to="/signUp" variant="body2">
+          <Link component={RouterLink} to="/registerStaff" variant="body2">
             Sign up
           </Link>
         </Typography>

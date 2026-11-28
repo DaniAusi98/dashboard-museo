@@ -8,6 +8,7 @@ import { authService } from '../../../lib/auth';
 import useNotifications from '../../hooks/notification/useNotifications';
 import { API_URL } from '../../../services/api';
 import EventResourceSelector from '../../ResourceSelector';
+import { validarRecurrenciaEvento } from '../eventsService';
 
 import {
   Box,
@@ -173,7 +174,7 @@ export default function FormularioPropuestaEvento() {
     setValue('Recursos', []);
   };
 
-  const handleEventConfigurationChange = (configuracion) => {
+  const handleEventConfigurationChange = async (configuracion) => {
     const inicio =
       configuracion.fechaInicio && configuracion.horaInicio
         ? `${configuracion.fechaInicio}T${configuracion.horaInicio}`
@@ -183,6 +184,26 @@ export default function FormularioPropuestaEvento() {
       configuracion.fechaFin && configuracion.horaFin
         ? `${configuracion.fechaFin}T${configuracion.horaFin}`
         : '';
+
+    if (configuracion.recurrencia) {
+      try {
+        const validacion = await validarRecurrenciaEvento({
+          inicio,
+          fin,
+          rrule: configuracion.recurrencia,
+          salasIds,
+        });
+
+        if (!validacion.esValida) {
+          notifications.error(validacion.mensaje);
+          return false;
+        }
+      } catch (error) {
+        console.error('Error al validar la recurrencia:', error);
+        notifications.error('No se pudo validar la recurrencia.');
+        return false;
+      }
+    }
 
     setValue('Inicio', inicio, {
       shouldValidate: true,
@@ -205,6 +226,8 @@ export default function FormularioPropuestaEvento() {
       shouldDirty: true,
       shouldValidate: true,
     });
+
+    return true;
   };
 
   const inicio = watch('Inicio');

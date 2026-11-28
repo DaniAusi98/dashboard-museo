@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Box, Button, Stack, IconButton } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import EventRepeatIcon from '@mui/icons-material/EventRepeat';
+import { useAuth } from '../../auth/AuthContext';
 
 // Formatear fecha y hora.
 function formatDateTime(value) {
@@ -23,6 +24,7 @@ function formatDateTime(value) {
 
 export default function MuestrasGrid({ rows = [], loading }) {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
 
   const filas = rows.map((muestra) => ({
     id: muestra.muestraId,
@@ -78,19 +80,20 @@ export default function MuestrasGrid({ rows = [], loading }) {
       width: 120,
       sortable: false,
       filterable: false,
-      renderCell: (params) => (
-        <IconButton
-          size="small"
-          color="primary"
-          onClick={(event) => {
-            event.stopPropagation();
-            navigate(`/exhibition-details/${params.row.id}/reprogramar`);
-          }}
-          title="Reprogramar muestra"
-        >
-          <EventRepeatIcon />
-        </IconButton>
-      ),
+      renderCell: (params) =>
+        hasPermission('TemporaryExhibitions.Reschedule') ? (
+          <IconButton
+            size="small"
+            color="primary"
+            onClick={(event) => {
+              event.stopPropagation();
+              navigate(`/exhibition-details/${params.row.id}/reprogramar`);
+            }}
+            title="Reprogramar muestra"
+          >
+            <EventRepeatIcon />
+          </IconButton>
+        ) : null,
     },
   ];
 
@@ -101,12 +104,14 @@ export default function MuestrasGrid({ rows = [], loading }) {
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <Button
-          variant="contained"
-          onClick={() => navigate('/exhibitions/new')}
-        >
-          Crear muestra
-        </Button>
+        {hasPermission('TemporaryExhibitions.Create') && (
+          <Button
+            variant="contained"
+            onClick={() => navigate('/exhibitions/new')}
+          >
+            Crear muestra
+          </Button>
+        )}
       </Box>
 
       <Box sx={{ width: '100%' }}>

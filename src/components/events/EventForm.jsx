@@ -8,6 +8,7 @@ import useNotifications from '../hooks/notification/useNotifications';
 import { API_URL } from '../../services/api';
 import ImageUpload from '../ImageUpload';
 import EventResourceSelector from '../ResourceSelector';
+import { validarRecurrenciaEvento } from './eventsService';
 
 import {
   Box,
@@ -194,7 +195,7 @@ export default function FormularioEventos() {
   };
 
   // Seleccionar horario
-  const handleEventConfigurationChange = (configuracion) => {
+  const handleEventConfigurationChange = async (configuracion) => {
     const nuevoInicio =
       configuracion.fechaInicio && configuracion.horaInicio
         ? `${configuracion.fechaInicio}T${configuracion.horaInicio}`
@@ -204,6 +205,26 @@ export default function FormularioEventos() {
       configuracion.fechaFin && configuracion.horaFin
         ? `${configuracion.fechaFin}T${configuracion.horaFin}`
         : '';
+
+    if (configuracion.recurrencia) {
+      try {
+        const validacion = await validarRecurrenciaEvento({
+          inicio: nuevoInicio,
+          fin: nuevoFin,
+          rrule: configuracion.recurrencia,
+          salasIds,
+        });
+
+        if (!validacion.esValida) {
+          notifications.error(validacion.mensaje);
+          return false;
+        }
+      } catch (error) {
+        console.error('Error al validar la recurrencia:', error);
+        notifications.error('No se pudo validar la recurrencia.');
+        return false;
+      }
+    }
 
     setValue('Inicio', nuevoInicio, {
       shouldValidate: true,
@@ -224,6 +245,8 @@ export default function FormularioEventos() {
       shouldDirty: true,
       shouldValidate: true,
     });
+
+    return true;
   };
 
   // Obtener disponibilidad de recursos

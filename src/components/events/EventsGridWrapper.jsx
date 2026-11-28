@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
+import { useAuth } from '../../auth/AuthContext';
 
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -13,10 +14,13 @@ import ReportPeriodFilter from '../report/ReportPeriodFilter';
 import EventsGrid from './EventsGrid';
 import EventsByRoomGrid from './EventByRoom';
 
+import EventsByTypeReport from './EventsByTypeReport';
+
 import { useEvents } from './useEvents';
 
 export default function EventsGridWrapper() {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
 
   const [fechaDesde, setFechaDesde] = useState(dayjs().startOf('month'));
   const [fechaHasta, setFechaHasta] = useState(dayjs().endOf('month'));
@@ -67,9 +71,14 @@ export default function EventsGridWrapper() {
               gap: 1,
             }}
           >
-            <Button variant="contained" onClick={() => navigate('/eventForm')}>
-              Formulario
-            </Button>
+            {hasPermission('Events.Create') && (
+              <Button
+                variant="contained"
+                onClick={() => navigate('/eventForm')}
+              >
+                Formulario
+              </Button>
+            )}
           </Box>
         </Box>
 
@@ -119,8 +128,10 @@ export default function EventsGridWrapper() {
               Eventos por Sala
             </Typography>
 
-            <EventsByRoomGrid rows={eventsByRoom} loading={loading} />
+            <EventsByRoomGrid />
           </Box>
+
+          <EventsByTypeReport fechaDesde={fechaDesde} fechaHasta={fechaHasta} />
         </Box>
       </Box>
     </LocalizationProvider>
