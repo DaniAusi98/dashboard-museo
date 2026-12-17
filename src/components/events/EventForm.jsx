@@ -354,9 +354,15 @@ export default function FormularioEventos() {
 
       reset();
       setImagenes([]);
-      notifications.success('Evento creado correctamente');
-
-      navigate(`/eventos/${createdEvent.id}`);
+      notifications.showAction(
+        'Evento creado',
+        'El evento se creó correctamente.',
+        {
+          severity: 'success',
+          actionText: 'Ir al detalle',
+          onAction: () => navigate(`/event-details/${createdEvent.id}`),
+        }
+      );
     } catch (error) {
       console.error('Error al crear evento:', error);
       notifications.error(error.message || 'No se pudo crear el evento.');
@@ -676,7 +682,7 @@ export default function FormularioEventos() {
           sx={{ mt: 3 }}
           disabled={isSubmitting}
         >
-          {isSubmitting ? 'Creando evento...' : 'Crear evento'}
+          {isSubmitting ? 'Creando evento...' : 'Enviar'}
         </Button>
       </Box>
     </Box>

@@ -150,11 +150,6 @@ export const Login = () => {
             )}
           </FormControl>
 
-          <FormControlLabel
-            control={<Checkbox value="remember" color="primary" />}
-            label="Remember me"
-          />
-
           <ForgotPassword open={open} handleClose={handleClose} />
 
           <Button
@@ -167,7 +162,7 @@ export const Login = () => {
             {loading ? 'Iniciando sesión...' : 'Iniciar sesión'}
           </Button>
 
-          <Link
+          {/*<Link
             component="button"
             type="button"
             onClick={handleClickOpen}
@@ -175,7 +170,7 @@ export const Login = () => {
             sx={{ alignSelf: 'center' }}
           >
             Forgot your password?
-          </Link>
+          </Link>*/}
         </Box>
 
         {/*<Divider>or</Divider>
@@ -198,13 +193,6 @@ export const Login = () => {
           </Button>
           </Box>
             */}
-
-        <Typography sx={{ textAlign: 'center' }}>
-          Don&apos;t have an account?{' '}
-          <Link component={RouterLink} to="/registerStaff" variant="body2">
-            Sign up
-          </Link>
-        </Typography>
       </SignInCard>
     </SignInContainer>
   );

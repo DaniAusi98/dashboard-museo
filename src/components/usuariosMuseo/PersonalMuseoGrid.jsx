@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Box, Alert } from '@mui/material';
+import { Alert, Box, Button, Typography } from '@mui/material';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router-dom';
 
 import { authService } from '../../lib/auth';
 import { API_URL } from '../../services/api';
+import { useAuth } from '../../auth/AuthContext';
 
 export default function PersonalMuseoGrid() {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
 
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -80,6 +83,29 @@ export default function PersonalMuseoGrid() {
 
   return (
     <Box sx={{ width: '100%', mt: 3 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 2,
+          mb: 2,
+        }}
+      >
+        <Typography component="h1" variant="h4">
+          Personal del museo
+        </Typography>
+        {hasPermission('Users.Create') && (
+          <Button
+            variant="contained"
+            startIcon={<AddRoundedIcon />}
+            onClick={() => navigate('/registrarUsuario')}
+          >
+            Registrar usuario
+          </Button>
+        )}
+      </Box>
+
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}

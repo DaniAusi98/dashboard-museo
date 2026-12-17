@@ -175,7 +175,7 @@ export default function MuestraDetailsPage() {
 
       success('La muestra fue cancelada correctamente.');
 
-      navigate('/eventsActivities');
+      navigate('/exhibition');
     } catch (err) {
       console.error(err);
       showError(err.message || 'Ocurrió un error al cancelar la muestra.');
@@ -199,7 +199,7 @@ export default function MuestraDetailsPage() {
 
         <Button
           startIcon={<ArrowBackIcon />}
-          onClick={() => navigate('/eventsActivities')}
+          onClick={() => navigate('/exhibition')}
           sx={{ alignSelf: 'flex-start' }}
         >
           Volver
@@ -385,7 +385,7 @@ export default function MuestraDetailsPage() {
         >
           <Button
             startIcon={<ArrowBackIcon />}
-            onClick={() => navigate('/eventsActivities')}
+            onClick={() => navigate('/exhibition')}
           >
             Volver
           </Button>

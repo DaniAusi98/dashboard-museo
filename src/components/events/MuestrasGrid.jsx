@@ -109,7 +109,7 @@ export default function MuestrasGrid({ rows = [], loading }) {
             variant="contained"
             onClick={() => navigate('/exhibitions/new')}
           >
-            Crear muestra
+            Nueva Muestra
           </Button>
         )}
       </Box>

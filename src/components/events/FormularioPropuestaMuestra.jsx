@@ -131,129 +131,200 @@ function CampoHora({ control, name, label, error, disabled = false }) {
 // VALIDACIONES
 // =========================
 
-const schema = z.object({
-  NombreApellidoResponsable: z.string().min(3, 'Mínimo 3 caracteres'),
+const schema = z
+  .object({
+    NombreApellidoResponsable: z.string().min(3, 'Mínimo 3 caracteres'),
 
-  Telefono: z
-    .string()
-    .min(10, 'Mínimo 10 caracteres')
-    .max(15, 'Máximo 15 caracteres'),
+    Telefono: z
+      .string()
+      .min(10, 'Mínimo 10 caracteres')
+      .max(15, 'Máximo 15 caracteres'),
 
-  EmailResponsable: z.string().email('Formato de email inválido'),
+    EmailResponsable: z.string().email('Formato de email inválido'),
 
-  TituloPropuesta: z.string().min(1, 'Ingrese el título de la muestra'),
+    TituloPropuesta: z.string().min(1, 'Ingrese el título de la muestra'),
 
-  Inicio: z.string().min(1, 'Seleccione un período disponible'),
+    Inicio: z.string().min(1, 'Seleccione un período disponible'),
 
-  Fin: z.string().min(1, 'Seleccione un período disponible'),
+    Fin: z.string().min(1, 'Seleccione un período disponible'),
 
-  SalasIds: z.array(z.string()).min(1, 'Seleccione al menos una sala'),
+    SalasIds: z.array(z.string()).min(1, 'Seleccione al menos una sala'),
 
-  LogisticaMuestraTemporalDto: z
-    .object({
-      FechaMontaje: z
-        .string()
-        .min(1, 'Ingrese la fecha')
-        .refine(esFechaValida, 'Use el formato DD/MM/AAAA'),
+    LogisticaMuestraTemporalDto: z
+      .object({
+        FechaMontaje: z
+          .string()
+          .min(1, 'Ingrese la fecha')
+          .refine(esFechaValida, 'Use el formato DD/MM/AAAA'),
 
-      HoraMontaje: z
-        .string()
-        .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use el formato HH:mm'),
+        HoraMontaje: z
+          .string()
+          .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use el formato HH:mm'),
 
-      FechaMontajeHasta: z
-        .string()
-        .min(1, 'Ingrese la fecha')
-        .refine(esFechaValida, 'Use el formato DD/MM/AAAA'),
+        FechaMontajeHasta: z
+          .string()
+          .min(1, 'Ingrese la fecha')
+          .refine(esFechaValida, 'Use el formato DD/MM/AAAA'),
 
-      HoraMontajeHasta: z
-        .string()
-        .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use el formato HH:mm'),
+        HoraMontajeHasta: z
+          .string()
+          .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use el formato HH:mm'),
 
-      FechaDesmontaje: z
-        .string()
-        .min(1, 'Ingrese la fecha')
-        .refine(esFechaValida, 'Use el formato DD/MM/AAAA'),
+        FechaDesmontaje: z
+          .string()
+          .min(1, 'Ingrese la fecha')
+          .refine(esFechaValida, 'Use el formato DD/MM/AAAA'),
 
-      HoraDesmontaje: z
-        .string()
-        .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use el formato HH:mm'),
+        HoraDesmontaje: z
+          .string()
+          .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use el formato HH:mm'),
 
-      FechaDesmontajeHasta: z
-        .string()
-        .min(1, 'Ingrese la fecha')
-        .refine(esFechaValida, 'Use el formato DD/MM/AAAA'),
+        FechaDesmontajeHasta: z
+          .string()
+          .min(1, 'Ingrese la fecha')
+          .refine(esFechaValida, 'Use el formato DD/MM/AAAA'),
 
-      HoraDesmontajeHasta: z
-        .string()
-        .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use el formato HH:mm'),
-    })
-    .superRefine((data, ctx) => {
-      const montajeInicio = convertirFechaHoraISO(
-        data.FechaMontaje,
-        data.HoraMontaje
+        HoraDesmontajeHasta: z
+          .string()
+          .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use el formato HH:mm'),
+      })
+      .superRefine((data, ctx) => {
+        const montajeInicio = convertirFechaHoraISO(
+          data.FechaMontaje,
+          data.HoraMontaje
+        );
+
+        const montajeFin = convertirFechaHoraISO(
+          data.FechaMontajeHasta,
+          data.HoraMontajeHasta
+        );
+
+        const desmontajeInicio = convertirFechaHoraISO(
+          data.FechaDesmontaje,
+          data.HoraDesmontaje
+        );
+
+        const desmontajeFin = convertirFechaHoraISO(
+          data.FechaDesmontajeHasta,
+          data.HoraDesmontajeHasta
+        );
+
+        if (
+          esFechaValida(data.FechaMontaje) &&
+          esFechaValida(data.FechaMontajeHasta) &&
+          /^([01]\d|2[0-3]):[0-5]\d$/.test(data.HoraMontaje) &&
+          /^([01]\d|2[0-3]):[0-5]\d$/.test(data.HoraMontajeHasta) &&
+          montajeInicio > montajeFin
+        ) {
+          ctx.addIssue({
+            code: 'custom',
+            message:
+              'El inicio del montaje no puede ser posterior a su finalización',
+            path: ['FechaMontajeHasta'],
+          });
+        }
+
+        if (
+          esFechaValida(data.FechaDesmontaje) &&
+          esFechaValida(data.FechaDesmontajeHasta) &&
+          /^([01]\d|2[0-3]):[0-5]\d$/.test(data.HoraDesmontaje) &&
+          /^([01]\d|2[0-3]):[0-5]\d$/.test(data.HoraDesmontajeHasta) &&
+          desmontajeInicio > desmontajeFin
+        ) {
+          ctx.addIssue({
+            code: 'custom',
+            message:
+              'El inicio del desmontaje no puede ser posterior a su finalización',
+            path: ['FechaDesmontajeHasta'],
+          });
+        }
+
+        if (
+          esFechaValida(data.FechaMontajeHasta) &&
+          esFechaValida(data.FechaDesmontaje) &&
+          /^([01]\d|2[0-3]):[0-5]\d$/.test(data.HoraMontajeHasta) &&
+          /^([01]\d|2[0-3]):[0-5]\d$/.test(data.HoraDesmontaje) &&
+          montajeFin >= desmontajeInicio
+        ) {
+          ctx.addIssue({
+            code: 'custom',
+            message:
+              'El desmontaje debe comenzar después de finalizar el montaje',
+            path: ['FechaDesmontaje'],
+          });
+        }
+      }),
+  })
+  .superRefine((data, ctx) => {
+    const periodoInicio = dayjs(data.Inicio, 'YYYY-MM-DDTHH:mm', true);
+    const periodoFin = dayjs(data.Fin, 'YYYY-MM-DDTHH:mm', true);
+    const logistica = data.LogisticaMuestraTemporalDto;
+
+    const fechasValidas =
+      esFechaValida(logistica.FechaMontaje) &&
+      esFechaValida(logistica.FechaMontajeHasta) &&
+      esFechaValida(logistica.FechaDesmontaje) &&
+      esFechaValida(logistica.FechaDesmontajeHasta);
+
+    const horasValidas = [
+      logistica.HoraMontaje,
+      logistica.HoraMontajeHasta,
+      logistica.HoraDesmontaje,
+      logistica.HoraDesmontajeHasta,
+    ].every((hora) => /^([01]\d|2[0-3]):[0-5]\d$/.test(hora));
+
+    if (
+      !periodoInicio.isValid() ||
+      !periodoFin.isValid() ||
+      !fechasValidas ||
+      !horasValidas
+    ) {
+      return;
+    }
+
+    const momentosLogistica = [
+      {
+        fecha: logistica.FechaMontaje,
+        hora: logistica.HoraMontaje,
+        nombre: 'El inicio del montaje',
+        path: ['LogisticaMuestraTemporalDto', 'FechaMontaje'],
+      },
+      {
+        fecha: logistica.FechaMontajeHasta,
+        hora: logistica.HoraMontajeHasta,
+        nombre: 'El fin del montaje',
+        path: ['LogisticaMuestraTemporalDto', 'FechaMontajeHasta'],
+      },
+      {
+        fecha: logistica.FechaDesmontaje,
+        hora: logistica.HoraDesmontaje,
+        nombre: 'El inicio del desmontaje',
+        path: ['LogisticaMuestraTemporalDto', 'FechaDesmontaje'],
+      },
+      {
+        fecha: logistica.FechaDesmontajeHasta,
+        hora: logistica.HoraDesmontajeHasta,
+        nombre: 'El fin del desmontaje',
+        path: ['LogisticaMuestraTemporalDto', 'FechaDesmontajeHasta'],
+      },
+    ];
+
+    momentosLogistica.forEach(({ fecha, hora, nombre, path }) => {
+      const momento = dayjs(
+        convertirFechaHoraISO(fecha, hora),
+        'YYYY-MM-DDTHH:mm',
+        true
       );
 
-      const montajeFin = convertirFechaHoraISO(
-        data.FechaMontajeHasta,
-        data.HoraMontajeHasta
-      );
-
-      const desmontajeInicio = convertirFechaHoraISO(
-        data.FechaDesmontaje,
-        data.HoraDesmontaje
-      );
-
-      const desmontajeFin = convertirFechaHoraISO(
-        data.FechaDesmontajeHasta,
-        data.HoraDesmontajeHasta
-      );
-
-      if (
-        esFechaValida(data.FechaMontaje) &&
-        esFechaValida(data.FechaMontajeHasta) &&
-        /^([01]\d|2[0-3]):[0-5]\d$/.test(data.HoraMontaje) &&
-        /^([01]\d|2[0-3]):[0-5]\d$/.test(data.HoraMontajeHasta) &&
-        montajeInicio > montajeFin
-      ) {
+      if (momento.isBefore(periodoInicio) || momento.isAfter(periodoFin)) {
         ctx.addIssue({
           code: 'custom',
-          message:
-            'El inicio del montaje no puede ser posterior a su finalización',
-          path: ['FechaMontajeHasta'],
+          message: `${nombre} debe estar dentro del período seleccionado para la sala`,
+          path,
         });
       }
-
-      if (
-        esFechaValida(data.FechaDesmontaje) &&
-        esFechaValida(data.FechaDesmontajeHasta) &&
-        /^([01]\d|2[0-3]):[0-5]\d$/.test(data.HoraDesmontaje) &&
-        /^([01]\d|2[0-3]):[0-5]\d$/.test(data.HoraDesmontajeHasta) &&
-        desmontajeInicio > desmontajeFin
-      ) {
-        ctx.addIssue({
-          code: 'custom',
-          message:
-            'El inicio del desmontaje no puede ser posterior a su finalización',
-          path: ['FechaDesmontajeHasta'],
-        });
-      }
-
-      if (
-        esFechaValida(data.FechaMontajeHasta) &&
-        esFechaValida(data.FechaDesmontaje) &&
-        /^([01]\d|2[0-3]):[0-5]\d$/.test(data.HoraMontajeHasta) &&
-        /^([01]\d|2[0-3]):[0-5]\d$/.test(data.HoraDesmontaje) &&
-        montajeFin >= desmontajeInicio
-      ) {
-        ctx.addIssue({
-          code: 'custom',
-          message:
-            'El desmontaje debe comenzar después de finalizar el montaje',
-          path: ['FechaDesmontaje'],
-        });
-      }
-    }),
-});
+    });
+  });
 
 export default function FormularioPropuestaMuestra() {
   const navigate = useNavigate();
@@ -438,17 +509,32 @@ export default function FormularioPropuestaMuestra() {
         }
       );
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
+      const resultado = await response.json().catch(() => null);
 
-        throw new Error(errorData?.message || 'Error al crear la propuesta');
+      if (!response.ok || resultado?.success === false) {
+        throw new Error(resultado?.message || 'Error al crear la propuesta');
+      }
+
+      const propuestaId = resultado?.id;
+      if (!propuestaId) {
+        throw new Error(
+          'La respuesta no incluyó el identificador de la propuesta.'
+        );
       }
 
       reset();
+      calendarRef.current?.refreshAvailability?.();
 
-      notifications.success('Propuesta de muestra creada correctamente');
-
-      navigate('/eventProposals');
+      notifications.showAction(
+        'Propuesta de muestra creada',
+        'La propuesta de muestra se creó correctamente.',
+        {
+          severity: 'success',
+          actionText: 'Ir al detalle',
+          onAction: () =>
+            navigate(`/eventProposal/detalle-muestra/${propuestaId}`),
+        }
+      );
     } catch (error) {
       console.error('Error al crear la propuesta:', error);
 
@@ -758,9 +844,7 @@ export default function FormularioPropuestaMuestra() {
             sx={{ mt: 3 }}
             disabled={isSubmitting || loadingSalas}
           >
-            {isSubmitting
-              ? 'Creando propuesta...'
-              : 'Crear propuesta de muestra'}
+            {isSubmitting ? 'Creando propuesta...' : 'Enviar'}
           </Button>
         </Box>
       </Box>

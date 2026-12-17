@@ -4,6 +4,8 @@ import dayjs from 'dayjs';
 import { useRef } from 'react';
 
 import useNotifications from '../../hooks/notification/useNotifications';
+import { useAuth } from '../../../auth/AuthContext';
+import { authService } from '../../../lib/auth';
 import { API_URL } from '../../../services/api';
 
 import {
@@ -105,6 +107,7 @@ export const FormularioVisitasGuiadas = () => {
     });
 
   const notifications = useNotifications();
+  const { user } = useAuth();
 
   const calendarRef = useRef(null);
   const ubicacionRef = useRef(null);
@@ -116,7 +119,7 @@ export const FormularioVisitasGuiadas = () => {
     watch,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
 
@@ -171,8 +174,17 @@ export const FormularioVisitasGuiadas = () => {
 
   // SUBMIT
   const onSubmit = async (data) => {
+    const usuarioVisitanteId = user?.id ?? user?.Id;
+
+    if (!usuarioVisitanteId) {
+      notifications.error(
+        'No se pudo obtener el identificador del usuario autenticado.'
+      );
+      return;
+    }
+
     const payload = {
-      UsuarioVisitanteId: 'RECEPCION',
+      UsuarioVisitanteId: usuarioVisitanteId,
 
       NombreSolicitante: data.solicitanteNombre,
       ApellidoSolicitante: data.solicitanteApellido,
@@ -208,13 +220,13 @@ export const FormularioVisitasGuiadas = () => {
     console.log('PAYLOAD:', payload);
 
     try {
-      const response = await fetch(`${API_URL}/api/v1/VisitasGuiadas`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+      const response = await authService.authenticatedFetch(
+        `${API_URL}/api/v1/VisitasGuiadas`,
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
         },
-        body: JSON.stringify(payload),
-      });
+      );
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -616,12 +628,17 @@ export const FormularioVisitasGuiadas = () => {
             variant="text"
             color="inherit"
             onClick={handleCancel}
+            disabled={isSubmitting}
           >
             Cancelar
           </Button>
 
-          <Button type="submit" variant="contained">
-            Enviar
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Enviando...' : 'Enviar'}
           </Button>
         </Box>
       </Box>

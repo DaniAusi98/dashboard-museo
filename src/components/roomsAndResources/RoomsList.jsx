@@ -95,7 +95,7 @@ const RoomsList = () => {
           variant="contained"
           onClick={() => navigate('/roomsAndResources/create-room')}
         >
-          Crear sala
+          Nueva sala
         </Button>
       </Box>
 

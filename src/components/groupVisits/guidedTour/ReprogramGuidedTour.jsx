@@ -272,7 +272,13 @@ export const ReprogramGuidedTour = () => {
   // ============================
 
   const onSubmit = async (data) => {
-    if (!user) {
+    const usuarioVisitanteId = user?.id ?? user?.Id;
+
+    if (!usuarioVisitanteId) {
+      notifications.show(
+        'No se pudo identificar al usuario autenticado.',
+        { severity: 'error' }
+      );
       return;
     }
 
@@ -293,6 +299,8 @@ export const ReprogramGuidedTour = () => {
     }
 
     const payload = {
+      VisitaId: id,
+      UsuarioVisitanteId: usuarioVisitanteId,
       Institucion: data.institucionNombre,
 
       NombreSolicitante: data.nombreSolicitante,

@@ -34,15 +34,22 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import EventAvailabilityCalendar from '../EventAvailabilityCalendar';
 
 const schema = z.object({
-  NombreyApellidoResponsable: z.string().min(3, 'Mínimo 3 caracteres'),
+  NombreyApellidoResponsable: z
+    .string()
+    .trim()
+    .min(3, 'Mínimo 3 caracteres'),
 
   TelefonoResponsable: z
     .string()
     .min(10, 'Mínimo 10 caracteres')
     .max(15, 'Máximo 15 caracteres'),
 
-  EmailResponsable: z.email('Formato inválido'),
-  TituloEvento: z.string().min(1, 'Ingrese el título del evento'),
+  EmailResponsable: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el correo electrónico')
+    .email('Ingresá un correo electrónico válido'),
+  TituloEvento: z.string().trim().min(1, 'Ingrese el título del evento'),
 
   TipoEvento: z.enum(
     ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'],
@@ -319,12 +326,18 @@ export default function FormularioPropuestaEvento() {
       }
 
       const createdProposal = await response.json();
-
+      const proposalId = createdProposal.id;
       reset();
 
-      notifications.success('Propuesta creada correctamente');
-
-      navigate('/eventProposals');
+      notifications.showAction(
+        'Propuesta creada',
+        'La propuesta se creó correctamente.',
+        {
+          severity: 'success',
+          actionText: 'Ir al detalle',
+          onAction: () => navigate(`/eventProposal/detalle/${proposalId}`),
+        }
+      );
     } catch (error) {
       console.error('Error al crear la propuesta:', error);
       notifications.error(error.message || 'No se pudo crear la propuesta.');
@@ -379,6 +392,7 @@ export default function FormularioPropuestaEvento() {
           {...register('NombreyApellidoResponsable')}
           error={!!errors.NombreyApellidoResponsable}
           helperText={errors.NombreyApellidoResponsable?.message}
+          required
         />
 
         <TextField
@@ -388,6 +402,7 @@ export default function FormularioPropuestaEvento() {
           {...register('TelefonoResponsable')}
           error={!!errors.TelefonoResponsable}
           helperText={errors.TelefonoResponsable?.message}
+          required
         />
 
         <TextField
@@ -398,6 +413,7 @@ export default function FormularioPropuestaEvento() {
           {...register('EmailResponsable')}
           error={!!errors.EmailResponsable}
           helperText={errors.EmailResponsable?.message}
+          required
         />
 
         {/* =========================
@@ -421,6 +437,7 @@ export default function FormularioPropuestaEvento() {
           {...register('TituloEvento')}
           error={!!errors.TituloEvento}
           helperText={errors.TituloEvento?.message}
+          required
         />
         <Controller
           name="TipoEvento"

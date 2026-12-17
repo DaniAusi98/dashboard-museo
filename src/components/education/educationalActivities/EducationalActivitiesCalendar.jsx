@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import Box from '@mui/material/Box';
 import esLocale from '@fullcalendar/core/locales/es';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
@@ -65,67 +66,68 @@ export default function EducationalActivitiesCalendar({ onDateRangeChange }) {
   );
   return (
     <>
-      {' '}
-      <CalendarToolbar
-        view={view}
-        setView={setView}
-        title={title}
-        calendarRef={calendarRef}
-      />{' '}
-      <FullCalendar
-        ref={calendarRef}
-        plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-        initialView="dayGridMonth"
-        weekends={false}
-        locale="es"
-        locales={[esLocale]}
-        headerToolbar={false}
-        slotMinTime="09:00:00"
-        slotMaxTime="21:00:00"
-        scrollTime="09:00:00"
-        events={loadEvents}
-        eventClick={(info) => {
-          setSelectedEvent({
-            ...info.event.extendedProps,
-          });
+      <Box sx={{ bgcolor: 'white', borderRadius: 2 }}>
+        <CalendarToolbar
+          view={view}
+          setView={setView}
+          title={title}
+          calendarRef={calendarRef}
+        />
+        <FullCalendar
+          ref={calendarRef}
+          plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+          initialView="dayGridMonth"
+          weekends={false}
+          locale="es"
+          locales={[esLocale]}
+          headerToolbar={false}
+          slotMinTime="09:00:00"
+          slotMaxTime="21:00:00"
+          scrollTime="09:00:00"
+          events={loadEvents}
+          eventClick={(info) => {
+            setSelectedEvent({
+              ...info.event.extendedProps,
+            });
 
-          setAnchorPosition({
-            top: info.jsEvent.clientY,
-            left: info.jsEvent.clientX,
-          });
-        }}
-        height="auto"
-        views={{
-          dayGridMonth: { titleFormat: { year: 'numeric', month: 'long' } },
-          timeGridWeek: { titleFormat: { year: 'numeric', month: 'long' } },
-          timeGridDay: {
-            titleFormat: { year: 'numeric', month: 'long', day: 'numeric' },
-          },
-        }}
-        datesSet={(info) => {
-          const rawTitle = info.view.title;
-          const nextTitle =
-            rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1);
-          setTitle((currentTitle) =>
-            currentTitle === nextTitle ? currentTitle : nextTitle
-          );
-        }}
-        dayHeaderContent={(arg) => {
-          if (arg.view.type === 'dayGridMonth') {
-            return arg.text.toUpperCase();
-          }
-          const weekday = arg.date
-            .toLocaleDateString('es-ES', { weekday: 'short' })
-            .toUpperCase();
-          return `${weekday} ${arg.date.getDate()}`;
-        }}
-      />{' '}
+            setAnchorPosition({
+              top: info.jsEvent.clientY,
+              left: info.jsEvent.clientX,
+            });
+          }}
+          height="auto"
+          views={{
+            dayGridMonth: { titleFormat: { year: 'numeric', month: 'long' } },
+            timeGridWeek: { titleFormat: { year: 'numeric', month: 'long' } },
+            timeGridDay: {
+              titleFormat: { year: 'numeric', month: 'long', day: 'numeric' },
+            },
+          }}
+          datesSet={(info) => {
+            const rawTitle = info.view.title;
+            const nextTitle =
+              rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1);
+            setTitle((currentTitle) =>
+              currentTitle === nextTitle ? currentTitle : nextTitle
+            );
+          }}
+          dayHeaderContent={(arg) => {
+            if (arg.view.type === 'dayGridMonth') {
+              return arg.text.toUpperCase();
+            }
+            const weekday = arg.date
+              .toLocaleDateString('es-ES', { weekday: 'short' })
+              .toUpperCase();
+            return `${weekday} ${arg.date.getDate()}`;
+          }}
+        />
+      </Box>
       <CalendarEventPopover
         open={Boolean(anchorPosition)}
         position={anchorPosition}
         event={selectedEvent}
         onClose={closePopover}
-      />{' '}
+      />
     </>
   );
 }

@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import EventRepeatIcon from '@mui/icons-material/EventRepeat';
-import { IconButton } from '@mui/material';
 
 import {
   Alert,
@@ -533,9 +531,15 @@ const ReprogramarEvento = () => {
         throw new Error(mensaje || 'No se pudo reprogramar el evento.');
       }
 
-      notifications.success('Evento reprogramado correctamente.');
-
-      navigate(`/eventos/${eventoId}`);
+      notifications.showAction(
+        'Evento reprogramado',
+        '¿Querés ver el detalle del evento?',
+        {
+          severity: 'success',
+          actionText: 'Ver detalle',
+          onAction: () => navigate(`/event-details/${eventoId}`),
+        }
+      );
     } catch (err) {
       notifications.error(
         err.message || 'Ocurrió un error al reprogramar el evento.'
@@ -885,13 +889,14 @@ const ReprogramarEvento = () => {
               <Button
                 type="submit"
                 variant="contained"
-                fullWidth
+                size="large"
                 disabled={!isValid || guardando}
+                sx={{ alignSelf: 'flex-end' }}
               >
                 {guardando ? (
-                  <CircularProgress size={24} color="inherit" />
+                  <CircularProgress size={20} color="inherit" />
                 ) : (
-                  'Guardar reprogramación'
+                  'Enviar'
                 )}
               </Button>
             </Stack>

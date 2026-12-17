@@ -1,10 +1,9 @@
-import { SignUpStaffMuseum } from '../components/museumStaff/RegistrationForm';
-import PersonalMuseoGrid from '../components/museumStaff/PersonalMuseoGrid';
+import { SignUpStaffMuseum } from '../components/usuariosMuseo/RegistrationForm';
+import PersonalMuseoGrid from '../components/usuariosMuseo/PersonalMuseoGrid';
 
 export default function UserManagementPage() {
   return (
     <>
-      <SignUpStaffMuseum />
       <PersonalMuseoGrid />
     </>
   );

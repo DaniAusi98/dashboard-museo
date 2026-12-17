@@ -154,7 +154,7 @@ export default function PropuestaEventoDetallesPage() {
 
         <Button
           startIcon={<ArrowBackIcon />}
-          onClick={() => navigate('/eventos/propuestas')}
+          onClick={() => navigate('/eventProposal')}
           sx={{ alignSelf: 'flex-start' }}
         >
           Volver

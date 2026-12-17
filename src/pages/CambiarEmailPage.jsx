@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import CambiarEmailForm from '../components/museumStaff/CambiarEmailForm';
+import CambiarEmailForm from '../components/usuariosMuseo/CambiarEmailForm';
 
 export default function CambiarEmailPage() {
   const { id } = useParams();

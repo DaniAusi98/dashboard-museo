@@ -7,8 +7,10 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { DataGrid, GridActionsCellItem } from '@mui/x-data-grid';
 import useDialogs from '../../components/hooks/dialog/useDialogs';
+import { useNavigate } from 'react-router-dom';
 
 export default function ClosingDaysList() {
+  const navigate = useNavigate();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -161,9 +163,9 @@ export default function ClosingDaysList() {
           <Button
             variant="contained"
             startIcon={<AddIcon />}
-            onClick={() => {}}
+            onClick={() => navigate('/closyngDayForm')}
           >
-            Crear
+            Nuevo
           </Button>
         </Stack>
       </Stack>

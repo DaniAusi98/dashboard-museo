@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -21,7 +20,7 @@ import { DateField } from '@mui/x-date-pickers/DateField';
 import dayjs from 'dayjs';
 
 import { useAuth } from '../../auth/AuthContext';
-import useNotifications from '../../components/hooks/notification/useNotifications';
+import useNotifications from '../hooks/notification/useNotifications';
 
 import { useForm, Controller } from 'react-hook-form';
 
@@ -75,12 +74,11 @@ const schema = z
       .min(6, 'La contraseña debe tener al menos 6 caracteres')
       .regex(/[A-Z]/, 'Debe contener una mayúscula')
       .regex(/[a-z]/, 'Debe contener una minúscula')
-      .regex(/[0-9]/, 'Debe contener un número')
-      .regex(/[^A-Za-z0-9]/, 'Debe contener un carácter especial'),
+      .regex(/[0-9]/, 'Debe contener un número'),
 
     confirmPassword: z
       .string()
-      .min(6, 'La confirmación debe tener al menos 6 caracteres'),
+      .min(1, 'La confirmación de contraseña es obligatoria'),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Las contraseñas no coinciden',
@@ -89,13 +87,13 @@ const schema = z
 
 export const SignUpStaffMuseum = () => {
   const { register: registerUser } = useAuth();
-  const navigate = useNavigate();
   const { success, error } = useNotifications();
 
   const {
     register,
     control,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(schema),
@@ -125,9 +123,8 @@ export const SignUpStaffMuseum = () => {
         fechaNacimiento: personal.fechaNacimiento.format('YYYY-MM-DD'),
       });
 
-      success('Personal registrado correctamente');
-
-      navigate('/login');
+      reset();
+      success('Usuario registrado correctamente');
     } catch (err) {
       console.error(err);
       error(err.message || 'No se pudo registrar el personal');
@@ -146,6 +143,7 @@ export const SignUpStaffMuseum = () => {
 
           <Box
             component="form"
+            autoComplete="off"
             onSubmit={handleSubmit(onSubmit)}
             sx={{
               display: 'flex',
@@ -209,6 +207,7 @@ export const SignUpStaffMuseum = () => {
               <TextField
                 {...register('email')}
                 type="email"
+                autoComplete="off"
                 error={!!errors.email}
                 helperText={errors.email?.message}
               />
@@ -240,9 +239,13 @@ export const SignUpStaffMuseum = () => {
               <FormLabel sx={{ mb: 1 }}>Contraseña</FormLabel>
               <TextField
                 type="password"
+                autoComplete="new-password"
                 {...register('password')}
                 error={!!errors.password}
-                helperText={errors.password?.message}
+                helperText={
+                  errors.password?.message ||
+                  'Debe tener al menos 6 caracteres, una mayúscula, una minúscula y un número'
+                }
               />
             </FormControl>
 
@@ -250,6 +253,7 @@ export const SignUpStaffMuseum = () => {
               <FormLabel sx={{ mb: 1 }}>Confirmar contraseña</FormLabel>
               <TextField
                 type="password"
+                autoComplete="new-password"
                 {...register('confirmPassword')}
                 error={!!errors.confirmPassword}
                 helperText={errors.confirmPassword?.message}
@@ -257,7 +261,7 @@ export const SignUpStaffMuseum = () => {
             </FormControl>
 
             <Button type="submit" variant="contained" disabled={loading}>
-              {loading ? 'Registrando...' : 'Registrarse'}
+              {loading ? 'Registrando...' : 'Registrar'}
             </Button>
           </Box>
         </FormCard>

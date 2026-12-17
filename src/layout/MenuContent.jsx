@@ -81,11 +81,26 @@ const educationListItems = [
     icon: <CalendarMonthRoundedIcon />,
     permissions: ['GuideAbsences.ViewAll', 'GuideAbsences.ViewOwn'],
   },
+];
+
+const scheduleConfigurationListItems = [
   {
-    text: 'Horarios de visitas grupales',
-    path: '/groupVisitConfiguration',
+    text: 'Horarios de apertura del museo',
+    path: '/museumHours',
+    icon: <ScheduleRoundedIcon />,
+    permissions: ['MuseumSchedules.View'],
+  },
+  {
+    text: 'Configuración de visitas guiadas',
+    path: '/guidedVisitsConfiguration',
     icon: <SettingsRoundedIcon />,
     permissions: ['GuidedVisitsConfiguration.View'],
+  },
+  {
+    text: 'Configuración de visitas autoguiadas',
+    path: '/selfGuidedVisitsConfiguration',
+    icon: <SettingsRoundedIcon />,
+    permissions: ['SelfGuidedVisitsConfiguration.View'],
   },
 ];
 
@@ -118,10 +133,14 @@ const secondaryListItems = [
     permissions: ['Rooms.View', 'Resources.View'],
   },
   {
-    text: 'Configuracion de horario apertura',
+    text: 'Configuración de horarios y disponibilidad',
     path: '/museumHours',
     icon: <ScheduleRoundedIcon />,
-    permissions: ['MuseumSchedules.View'],
+    permissions: [
+      'MuseumSchedules.View',
+      'GuidedVisitsConfiguration.View',
+      'SelfGuidedVisitsConfiguration.View',
+    ],
   },
   {
     text: 'Administración de usuarios',
@@ -172,11 +191,16 @@ export default function MenuContent({ onNavigate }) {
 
   const isReportsMenu = location.pathname.startsWith('/reports');
 
+  const isScheduleConfigurationMenu =
+    location.pathname.startsWith('/museumHours') ||
+    location.pathname.startsWith('/guidedVisitsConfiguration') ||
+    location.pathname.startsWith('/selfGuidedVisitsConfiguration') ||
+    location.pathname.startsWith('/groupVisitConfiguration');
+
   const isEducationMenu =
     location.pathname.startsWith('/education') ||
     location.pathname.startsWith('/guides') ||
-    location.pathname.startsWith('/guideAvailability') ||
-    location.pathname.startsWith('/groupVisitConfiguration');
+    location.pathname.startsWith('/guideAvailability');
 
   const isEventsMenu =
     location.pathname.startsWith('/eventsActivities') ||
@@ -187,16 +211,32 @@ export default function MenuContent({ onNavigate }) {
 
   const currentList = isReportsMenu
     ? reportsListItems
-    : isEducationMenu
-      ? educationListItems
-      : isEventsMenu
-        ? eventsListItems
-        : mainListItems;
+    : isScheduleConfigurationMenu
+      ? scheduleConfigurationListItems
+      : isEducationMenu
+        ? educationListItems
+        : isEventsMenu
+          ? eventsListItems
+          : mainListItems;
 
   const listItems = filterByPermissions(currentList);
-  const secondaryItems = filterByPermissions(secondaryListItems);
+  const secondaryItems = filterByPermissions(secondaryListItems).filter(
+    (item) =>
+      !isScheduleConfigurationMenu ||
+      item.text !== 'Configuración de horarios y disponibilidad'
+  );
 
-  const isSubMenu = isReportsMenu || isEducationMenu || isEventsMenu;
+  const isSubMenu =
+    isReportsMenu ||
+    isScheduleConfigurationMenu ||
+    isEducationMenu ||
+    isEventsMenu;
+
+  const configurationPath = hasPermission('MuseumSchedules.View')
+    ? '/museumHours'
+    : hasPermission('GuidedVisitsConfiguration.View')
+      ? '/guidedVisitsConfiguration'
+      : '/selfGuidedVisitsConfiguration';
 
   return (
     <Stack
@@ -222,7 +262,11 @@ export default function MenuContent({ onNavigate }) {
           <ListItem key={item.text} disablePadding sx={{ display: 'block' }}>
             <ListItemButton
               component={NavLink}
-              to={item.path}
+              to={
+                item.text === 'Configuración de horarios y disponibilidad'
+                  ? configurationPath
+                  : item.path
+              }
               onClick={onNavigate}
             >
               <ListItemIcon>{item.icon}</ListItemIcon>

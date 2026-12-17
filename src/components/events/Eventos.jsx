@@ -14,11 +14,9 @@ import ReportPeriodFilter from '../report/ReportPeriodFilter';
 import EventsGrid from './EventsGrid';
 import EventsByRoomGrid from './EventByRoom';
 
-import EventsByTypeReport from './EventsByTypeReport';
-
 import { useEvents } from './useEvents';
 
-export default function EventsGridWrapper() {
+export default function Eventos() {
   const navigate = useNavigate();
   const { hasPermission } = useAuth();
 
@@ -76,7 +74,7 @@ export default function EventsGridWrapper() {
                 variant="contained"
                 onClick={() => navigate('/eventForm')}
               >
-                Formulario
+                Nuevo Evento
               </Button>
             )}
           </Box>
@@ -130,8 +128,6 @@ export default function EventsGridWrapper() {
 
             <EventsByRoomGrid />
           </Box>
-
-          <EventsByTypeReport fechaDesde={fechaDesde} fechaHasta={fechaHasta} />
         </Box>
       </Box>
     </LocalizationProvider>

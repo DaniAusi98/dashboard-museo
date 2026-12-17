@@ -18,12 +18,14 @@ import ReprogramGuidedTourPage from '../pages/ReprogramGuidedTourPage';
 import ReprogramSelfGuidedTourPage from '../pages/ReprogramSelfGuidedTourPage';
 import { GuidedTourFormPage } from '../pages/GuidedTourFormPage';
 import GroupVisitConfigurationPage from '../pages/GroupVisitConfigurationPage';
+import GuidedVisitsConfiguration from '../components/education/groupVisitConfiguration/GroupVisitConfiguration';
+import SelfGuidedVisitsConfiguration from '../components/education/groupVisitConfiguration/Self-GuidedVisitConfiguration';
 
 // ==========================================
 // EVENTOS Y MUESTRAS
 // ==========================================
 import EventsActivitiesPage from '../pages/EventsActivitiesPage';
-import EventPage from '../pages/EventPage';
+import EventFormPage from '../pages/EventFormPage';
 import EventDetailsPage from '../pages/EventDetailsPage';
 import ReprogramEventPage from '../pages/ReprogramEventPage';
 import ExhibitionPage from '../pages/ExhibitionPage';
@@ -81,11 +83,13 @@ import CreateResourcePage from '../pages/CreateResourcePage';
 // ==========================================
 // ADMINISTRACIÓN DE USUARIOS Y PERSONAL
 // ==========================================
-import RegisterStaffPage from '../pages/RegisterStaffPage';
 import UserManagementPage from '../pages/AdminitracionUsuarioPage';
 import PersonalMuseoDetailPage from '../pages/PersonalMuseoDetailPage';
 import EditPersonalMuseoPage from '../pages/EditPersonalMuseoPage';
 import CambiarEmailPage from '../pages/CambiarEmailPage';
+import RegistrarUsuarioPage from '../pages/RegistrarUsuarioPage';
+import CuentaPage from '../pages/usuarios/CuentaPage';
+import CambiarContraseñaPage from '../pages/usuarios/CambiarContraseñaPage';
 
 // ==========================================
 // RUTAS PÚBLICAS
@@ -106,6 +110,16 @@ export const RoutesApp = () => {
         {/* ========================================== */}
         <Route element={<ProtectedRoute />}>
           <Route element={<DashboardLayout />}>
+            <Route path="/mi-cuenta" element={<CuentaPage />} />
+            <Route
+              path="/mi-cuenta/cambiar-email"
+              element={<CuentaPage action="email" />}
+            />
+            <Route
+              path="/mi-cuenta/cambiar-contraseña"
+              element={<CambiarContraseñaPage />}
+            />
+
             {/* CALENDARIO GENERAL */}
             <Route path="/" element={<MainCalendarPage />} />
 
@@ -182,6 +196,28 @@ export const RoutesApp = () => {
               />
             </Route>
 
+            <Route
+              element={
+                <ProtectedRoute permission="GuidedVisitsConfiguration.View" />
+              }
+            >
+              <Route
+                path="/guidedVisitsConfiguration"
+                element={<GuidedVisitsConfiguration />}
+              />
+            </Route>
+
+            <Route
+              element={
+                <ProtectedRoute permission="SelfGuidedVisitsConfiguration.View" />
+              }
+            >
+              <Route
+                path="/selfGuidedVisitsConfiguration"
+                element={<SelfGuidedVisitsConfiguration />}
+              />
+            </Route>
+
             {/* ====================================== */}
             {/* EVENTOS Y MUESTRAS */}
             {/* ====================================== */}
@@ -201,7 +237,7 @@ export const RoutesApp = () => {
             </Route>
 
             <Route element={<ProtectedRoute permission="Events.Create" />}>
-              <Route path="/eventForm" element={<EventPage />} />
+              <Route path="/eventForm" element={<EventFormPage />} />
             </Route>
 
             <Route element={<ProtectedRoute permission="Events.View" />}>
@@ -454,7 +490,12 @@ export const RoutesApp = () => {
             </Route>
 
             {/* CREAR USUARIOS */}
-            <Route path="/registerStaff" element={<RegisterStaffPage />} />
+            <Route element={<ProtectedRoute permission="Users.Create" />}>
+              <Route
+                path="/registrarUsuario"
+                element={<RegistrarUsuarioPage />}
+              />
+            </Route>
 
             <Route element={<ProtectedRoute permission="Users.Edit" />}>
               <Route

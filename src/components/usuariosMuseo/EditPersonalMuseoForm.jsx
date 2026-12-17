@@ -18,7 +18,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import RolSelect from './RolSelect';
-import useNotifications from '../../components/hooks/notification/useNotifications';
+import useNotifications from '../hooks/notification/useNotifications';
 import { authService } from '../../lib/auth';
 import { API_URL } from '../../services/api';
 

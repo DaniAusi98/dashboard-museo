@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useForm, useFieldArray, useWatch } from 'react-hook-form';
+import { useForm, useFieldArray, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
@@ -14,6 +14,7 @@ import {
   IconButton,
   Paper,
   Stack,
+  Switch,
   TextField,
   Typography,
 } from '@mui/material';
@@ -69,6 +70,31 @@ const configuracionSchema = z
       .int('Debe ser un número entero')
       .positive('Debe ser mayor a cero'),
 
+    reservasHabilitadas: z.boolean(),
+
+    mesInicioReservasHabilitadas: z
+      .number({ error: 'Ingresá el mes de inicio' })
+      .int('Debe ser un número entero')
+      .min(1, 'El mes debe estar entre 1 y 12')
+      .max(12, 'El mes debe estar entre 1 y 12'),
+
+    mesFinReservasHabilitadas: z
+      .number({ error: 'Ingresá el mes de finalización' })
+      .int('Debe ser un número entero')
+      .min(1, 'El mes debe estar entre 1 y 12')
+      .max(12, 'El mes debe estar entre 1 y 12'),
+
+    numDiasAnticipacionMesConsulta: z
+      .number()
+      .int('Debe ser un número entero')
+      .nonnegative('No puede ser menor que cero')
+      .nullable(),
+
+    numDiasAntelacionReserva: z
+      .number({ error: 'Ingresá los días de antelación' })
+      .int('Debe ser un número entero')
+      .nonnegative('No puede ser menor que cero'),
+
     dias: z.array(diaSchema),
   })
   .superRefine((configuracion, ctx) => {
@@ -122,6 +148,11 @@ const valoresIniciales = {
   capacidadPorGuia: 25,
   capacidadMaximaPorTurno: 50,
   maximoVisitasSimultaneas: 1,
+  reservasHabilitadas: true,
+  mesInicioReservasHabilitadas: 1,
+  mesFinReservasHabilitadas: 12,
+  numDiasAnticipacionMesConsulta: 7,
+  numDiasAntelacionReserva: 5,
   dias: DIAS.map((dia) => ({
     ...dia,
     turnos: [],
@@ -317,6 +348,14 @@ export default function GuidedVisitsConfiguration() {
           capacidadPorGuia: configuracion.capacidadPorGuia ?? 25,
           capacidadMaximaPorTurno: configuracion.capacidadMaximaPorTurno ?? 50,
           maximoVisitasSimultaneas: configuracion.maximoVisitasSimultaneas ?? 1,
+          reservasHabilitadas: configuracion.reservasHabilitadas ?? true,
+          mesInicioReservasHabilitadas:
+            configuracion.mesInicioReservasHabilitadas ?? 1,
+          mesFinReservasHabilitadas:
+            configuracion.mesFinReservasHabilitadas ?? 12,
+          numDiasAnticipacionMesConsulta:
+            configuracion.numDiasAnticipacionMesConsulta ?? null,
+          numDiasAntelacionReserva: configuracion.numDiasAntelacionReserva ?? 5,
           dias: diasFormulario,
         });
       } catch (error) {
@@ -350,6 +389,11 @@ export default function GuidedVisitsConfiguration() {
       capacidadPorGuia: datos.capacidadPorGuia,
       capacidadMaximaPorTurno: datos.capacidadMaximaPorTurno,
       maximoVisitasSimultaneas: datos.maximoVisitasSimultaneas,
+      reservasHabilitadas: datos.reservasHabilitadas,
+      mesInicioReservasHabilitadas: datos.mesInicioReservasHabilitadas,
+      mesFinReservasHabilitadas: datos.mesFinReservasHabilitadas,
+      numDiasAnticipacionMesConsulta: datos.numDiasAnticipacionMesConsulta,
+      numDiasAntelacionReserva: datos.numDiasAntelacionReserva,
       diasDisponibles,
     };
 
@@ -511,6 +555,117 @@ export default function GuidedVisitsConfiguration() {
                 htmlInput: { min: 1, step: 1 },
               }}
             />
+
+            <Divider />
+
+            <Box>
+              <Typography variant="h6">Disponibilidad de reservas</Typography>
+
+              <Typography variant="body2" color="text.secondary">
+                Definí cuándo se pueden consultar y reservar las visitas.
+              </Typography>
+            </Box>
+
+            <Box>
+              <Controller
+                name="reservasHabilitadas"
+                control={control}
+                render={({ field }) => (
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={Boolean(field.value)}
+                        onChange={(_, checked) => field.onChange(checked)}
+                        onBlur={field.onBlur}
+                        inputRef={field.ref}
+                        disabled={guardando || Boolean(errorCargar)}
+                      />
+                    }
+                    label="Habilitar reservas"
+                  />
+                )}
+              />
+              <Typography variant="body2" color="text.secondary">
+                Permite activar o pausar temporalmente las reservas de visitas
+                guiadas.
+              </Typography>
+            </Box>
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
+              <TextField
+                label="Mes de inicio de reservas"
+                type="number"
+                fullWidth
+                disabled={guardando || Boolean(errorCargar)}
+                {...register('mesInicioReservasHabilitadas', {
+                  valueAsNumber: true,
+                })}
+                error={Boolean(errors.mesInicioReservasHabilitadas)}
+                helperText={
+                  errors.mesInicioReservasHabilitadas?.message ||
+                  'Primer mes del año en que se habilitan las reservas (1 = enero, 12 = diciembre).'
+                }
+                slotProps={{
+                  htmlInput: { min: 1, max: 12, step: 1 },
+                }}
+              />
+
+              <TextField
+                label="Mes de fin de reservas"
+                type="number"
+                fullWidth
+                disabled={guardando || Boolean(errorCargar)}
+                {...register('mesFinReservasHabilitadas', {
+                  valueAsNumber: true,
+                })}
+                error={Boolean(errors.mesFinReservasHabilitadas)}
+                helperText={
+                  errors.mesFinReservasHabilitadas?.message ||
+                  'Último mes del año en que se mantienen habilitadas las reservas.'
+                }
+                slotProps={{
+                  htmlInput: { min: 1, max: 12, step: 1 },
+                }}
+              />
+            </Stack>
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
+              <TextField
+                label="Anticipación para consultar el calendario"
+                type="number"
+                fullWidth
+                disabled={guardando || Boolean(errorCargar)}
+                {...register('numDiasAnticipacionMesConsulta', {
+                  setValueAs: (value) => (value === '' ? null : Number(value)),
+                })}
+                error={Boolean(errors.numDiasAnticipacionMesConsulta)}
+                helperText={
+                  errors.numDiasAnticipacionMesConsulta?.message ||
+                  'Días de anticipación a un mes para habilitar su consulta de disponibilidad.'
+                }
+                slotProps={{
+                  htmlInput: { min: 0, step: 1 },
+                }}
+              />
+
+              <TextField
+                label="Antelación mínima para reservar"
+                type="number"
+                fullWidth
+                disabled={guardando || Boolean(errorCargar)}
+                {...register('numDiasAntelacionReserva', {
+                  valueAsNumber: true,
+                })}
+                error={Boolean(errors.numDiasAntelacionReserva)}
+                helperText={
+                  errors.numDiasAntelacionReserva?.message ||
+                  'Días mínimos de anticipación requeridos para realizar una reserva.'
+                }
+                slotProps={{
+                  htmlInput: { min: 0, step: 1 },
+                }}
+              />
+            </Stack>
 
             {errorGuardar && <Alert severity="error">{errorGuardar}</Alert>}
 

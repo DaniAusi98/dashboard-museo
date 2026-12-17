@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/es';
+import { useNavigate } from 'react-router-dom';
 
 import { authService } from '../../lib/auth';
 import useNotifications from '../../components/hooks/notification/useNotifications';
@@ -217,6 +218,78 @@ const schema = z.object({
     }),
 
   Imagenes: z.array(z.instanceof(File)),
+}).superRefine((data, ctx) => {
+  const periodoInicio = dayjs(data.Inicio, 'YYYY-MM-DDTHH:mm', true);
+  const periodoFin = dayjs(data.Fin, 'YYYY-MM-DDTHH:mm', true);
+  const logistica = data.LogisticaMuestraTemporal;
+
+  const fechasValidas =
+    esFechaValida(logistica.FechaMontaje) &&
+    esFechaValida(logistica.FechaMontajeHasta) &&
+    esFechaValida(logistica.FechaDesmontaje) &&
+    esFechaValida(logistica.FechaDesmontajeHasta);
+
+  const horasValidas = [
+    logistica.HoraMontaje,
+    logistica.HoraMontajeHasta,
+    logistica.HoraDesmontaje,
+    logistica.HoraDesmontajeHasta,
+  ].every((hora) => /^([01]\d|2[0-3]):[0-5]\d$/.test(hora));
+
+  if (
+    !periodoInicio.isValid() ||
+    !periodoFin.isValid() ||
+    !fechasValidas ||
+    !horasValidas
+  ) {
+    return;
+  }
+
+  const momentosLogistica = [
+    {
+      fecha: logistica.FechaMontaje,
+      hora: logistica.HoraMontaje,
+      nombre: 'El inicio del montaje',
+      path: ['LogisticaMuestraTemporal', 'FechaMontaje'],
+    },
+    {
+      fecha: logistica.FechaMontajeHasta,
+      hora: logistica.HoraMontajeHasta,
+      nombre: 'El fin del montaje',
+      path: ['LogisticaMuestraTemporal', 'FechaMontajeHasta'],
+    },
+    {
+      fecha: logistica.FechaDesmontaje,
+      hora: logistica.HoraDesmontaje,
+      nombre: 'El inicio del desmontaje',
+      path: ['LogisticaMuestraTemporal', 'FechaDesmontaje'],
+    },
+    {
+      fecha: logistica.FechaDesmontajeHasta,
+      hora: logistica.HoraDesmontajeHasta,
+      nombre: 'El fin del desmontaje',
+      path: ['LogisticaMuestraTemporal', 'FechaDesmontajeHasta'],
+    },
+  ];
+
+  momentosLogistica.forEach(({ fecha, hora, nombre, path }) => {
+    const momento = dayjs(
+      convertirFechaHoraISO(fecha, hora),
+      'YYYY-MM-DDTHH:mm',
+      true
+    );
+
+    if (
+      momento.isBefore(periodoInicio) ||
+      momento.isAfter(periodoFin)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `${nombre} debe estar dentro del período seleccionado para la sala`,
+        path,
+      });
+    }
+  });
 });
 
 // --------------------------------------------------
@@ -264,6 +337,7 @@ const valoresIniciales = {
 export default function FormularioCrearMuestra() {
   const notifications = useNotifications();
   const calendarRef = useRef(null);
+  const navigate = useNavigate();
 
   const [salas, setSalas] = useState([]);
   const [loadingSalas, setLoadingSalas] = useState(true);
@@ -465,11 +539,25 @@ export default function FormularioCrearMuestra() {
         throw new Error(resultado?.message || 'No se pudo crear la muestra.');
       }
 
-      reset(valoresIniciales);
+      const muestraId = resultado?.id;
+      if (!muestraId) {
+        throw new Error(
+          'La respuesta no incluyó el identificador de la muestra.'
+        );
+      }
 
+      reset(valoresIniciales);
       calendarRef.current?.refreshAvailability?.();
 
-      notifications.success('Muestra creada correctamente.');
+      notifications.showAction(
+        'Muestra creada',
+        'La muestra se creó correctamente.',
+        {
+          severity: 'success',
+          actionText: 'Ir al detalle',
+          onAction: () => navigate(`/exhibition-details/${muestraId}`),
+        }
+      );
     } catch (error) {
       console.error('Error al crear la muestra:', error);
 
@@ -1068,7 +1156,7 @@ export default function FormularioCrearMuestra() {
             {isSubmitting ? (
               <CircularProgress size={24} color="inherit" />
             ) : (
-              'Crear muestra'
+              'Enviar'
             )}
           </Button>
         </Box>

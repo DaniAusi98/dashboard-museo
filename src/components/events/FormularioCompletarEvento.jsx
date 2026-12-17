@@ -30,9 +30,12 @@ const schema = z.object({
   NombreyApellidoSolicitante: z
     .string()
     .trim()
-    .min(1, 'Ingresá el nombre y apellido del responsable'),
+    .min(3, 'Mínimo 3 caracteres'),
 
-  TelefonoSolicitante: z.string(),
+  TelefonoSolicitante: z
+    .string()
+    .min(10, 'Mínimo 10 caracteres')
+    .max(15, 'Máximo 15 caracteres'),
 
   EmailSolicitante: z
     .string()
@@ -40,24 +43,20 @@ const schema = z.object({
     .min(1, 'Ingresá el correo electrónico')
     .email('Ingresá un correo electrónico válido'),
 
-  Institucion: z.string(),
+  Institucion: z.string().trim().min(1, 'Ingrese la institución'),
 
   TituloEvento: z.string().trim().min(1, 'Ingresá el título del evento'),
 
-  DescripcionEvento: z.string(),
+  DescripcionEvento: z.string().optional(),
 
-  FundamentacionEvento: z.string(),
+  FundamentacionEvento: z.string().optional(),
 
-  TipoPublico: z.string(),
+  TipoPublico: z.string().trim().min(1, 'Ingrese el tipo de público'),
 
-  ConcurrenciaEstimada: z
-    .string()
-    .trim()
-    .min(1, 'Ingresá la concurrencia estimada')
-    .refine(
-      (valor) => Number.isFinite(Number(valor)) && Number(valor) >= 1,
-      'La concurrencia debe ser como mínimo 1'
-    ),
+  ConcurrenciaEstimada: z.coerce
+    .number()
+    .positive('La concurrencia debe ser mayor a 0')
+    .int('La concurrencia debe ser un número entero'),
 
   RequiereDifusion: z.boolean(),
 
@@ -322,15 +321,14 @@ const FormularioCompletarEvento = () => {
 
       if (!response.ok) {
         const mensaje = await response.text();
-        throw new Error(mensaje || 'No se pudo guardar el evento.');
+        throw new Error(mensaje || 'No se pudo registrar el evento.');
       }
 
       notifications.success('El formulario se completó correctamente.');
-      navigate('/');
+      reset(valoresIniciales);
+      setRecursosSeleccionados([]);
     } catch (err) {
-      notifications.error(
-        err.message || 'Ocurrió un error al guardar el formulario.'
-      );
+      notifications.error(err.message || 'Ocurrió un error.');
     } finally {
       setGuardando(false);
     }
@@ -394,6 +392,9 @@ const FormularioCompletarEvento = () => {
               <TextField
                 label="Teléfono"
                 {...register('TelefonoSolicitante')}
+                error={!!errors.TelefonoSolicitante}
+                helperText={errors.TelefonoSolicitante?.message}
+                required
                 fullWidth
               />
 
@@ -410,6 +411,9 @@ const FormularioCompletarEvento = () => {
               <TextField
                 label="Institución"
                 {...register('Institucion')}
+                error={!!errors.Institucion}
+                helperText={errors.Institucion?.message}
+                required
                 fullWidth
               />
 
@@ -443,6 +447,9 @@ const FormularioCompletarEvento = () => {
               <TextField
                 label="Tipo de público"
                 {...register('TipoPublico')}
+                error={!!errors.TipoPublico}
+                helperText={errors.TipoPublico?.message}
+                required
                 fullWidth
               />
 
@@ -574,7 +581,7 @@ const FormularioCompletarEvento = () => {
                 {guardando ? (
                   <CircularProgress size={24} color="inherit" />
                 ) : (
-                  'Guardar formulario'
+                  'Enviar'
                 )}
               </Button>
             </Stack>

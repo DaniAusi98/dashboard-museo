@@ -44,7 +44,7 @@ const schema = z.object({
     'Seleccione un tipo de actividad válido'
   ),
 
-  ProyectoVinculadaId: z.string().min(1, 'Seleccione un proyecto vinculado'),
+  ActividadProyecto: z.string().min(1, 'Ingrese el proyecto educativo'),
 
   InstitucionVinculada: z.string().min(1, 'Ingrese la institución vinculada'),
 
@@ -129,9 +129,6 @@ export default function ReprogramarActividadEducativa() {
   const [salas, setSalas] = useState([]);
   const [loadingSalas, setLoadingSalas] = useState(true);
 
-  const [proyectosEducativos, setProyectosEducativos] = useState([]);
-  const [loadingProyectos, setLoadingProyectos] = useState(true);
-
   const [imagenesExistentes, setImagenesExistentes] = useState([]);
   const [imagenesNuevas, setImagenesNuevas] = useState([]);
 
@@ -154,7 +151,7 @@ export default function ReprogramarActividadEducativa() {
     defaultValues: {
       Titulo: '',
       TipoActividadEducativa: '',
-      ProyectoVinculadaId: '',
+      ActividadProyecto: '',
       InstitucionVinculada: '',
       PublicoObjetivo: '',
       Observaciones: '',
@@ -207,7 +204,7 @@ export default function ReprogramarActividadEducativa() {
             data.tipoActividadEducativa
           ),
 
-          ProyectoVinculadaId: data.proyectoVinculado?.id ?? '',
+          ActividadProyecto: data.actividadProyecto ?? '',
 
           InstitucionVinculada: data.institucionVinculada ?? '',
 
@@ -284,40 +281,6 @@ export default function ReprogramarActividadEducativa() {
     };
 
     obtenerSalas();
-  }, []);
-
-  // =====================================================
-  // OBTENER PROYECTOS
-  // =====================================================
-
-  useEffect(() => {
-    const obtenerProyectosEducativos = async () => {
-      try {
-        setLoadingProyectos(true);
-
-        const response = await authService.authenticatedFetch(
-          `${API_URL}/api/v1/ActividadEducativa/proyectos-educativos`,
-          { method: 'GET' }
-        );
-
-        if (!response.ok) {
-          throw new Error('Error al obtener los proyectos educativos');
-        }
-
-        const result = await response.json();
-
-        setProyectosEducativos(result?.data ?? []);
-      } catch (error) {
-        console.error('Error obteniendo proyectos:', error);
-        setProyectosEducativos([]);
-
-        notifications.error('No se pudieron obtener los proyectos educativos.');
-      } finally {
-        setLoadingProyectos(false);
-      }
-    };
-
-    obtenerProyectosEducativos();
   }, []);
 
   // =====================================================
@@ -477,7 +440,7 @@ export default function ReprogramarActividadEducativa() {
 
       formData.append('TipoActividadEducativa', data.TipoActividadEducativa);
 
-      formData.append('ProyectoVinculadaId', data.ProyectoVinculadaId);
+      formData.append('ActividadProyecto', data.ActividadProyecto);
 
       formData.append('InstitucionVinculada', data.InstitucionVinculada);
 
@@ -556,9 +519,15 @@ export default function ReprogramarActividadEducativa() {
         throw new Error(errorText || 'Error al reprogramar la actividad');
       }
 
-      notifications.success('Actividad educativa reprogramada correctamente.');
-
-      navigate(`/actividades-educativas/${id}`);
+      notifications.showAction(
+        'Actividad reprogramada',
+        'La actividad educativa se reprogramó correctamente. ¿Quieres ver el detalle?',
+        {
+          severity: 'success',
+          actionText: 'Ver detalle',
+          onAction: () => navigate(`/education/activity-details/${id}`),
+        }
+      );
     } catch (error) {
       console.error('Error reprogramando actividad:', error);
 
@@ -682,38 +651,13 @@ export default function ReprogramarActividadEducativa() {
           )}
         />
 
-        <Controller
-          name="ProyectoVinculadaId"
-          control={control}
-          render={({ field }) => (
-            <FormControl
-              fullWidth
-              margin="normal"
-              error={!!errors.ProyectoVinculadaId}
-              disabled={loadingProyectos}
-            >
-              <FormLabel>Proyecto educativo</FormLabel>
-
-              <Select {...field} value={field.value || ''}>
-                <MenuItem value="">
-                  <em>Seleccione un proyecto</em>
-                </MenuItem>
-
-                {proyectosEducativos.map((proyecto) => (
-                  <MenuItem
-                    key={proyecto.equipoTrabajoResponsable?.[0]?.proyectoId}
-                    value={proyecto.equipoTrabajoResponsable?.[0]?.proyectoId}
-                  >
-                    {proyecto.nombre}
-                  </MenuItem>
-                ))}
-              </Select>
-
-              <FormHelperText>
-                {errors.ProyectoVinculadaId?.message}
-              </FormHelperText>
-            </FormControl>
-          )}
+        <TextField
+          label="Proyecto educativo"
+          fullWidth
+          margin="normal"
+          {...register('ActividadProyecto')}
+          error={!!errors.ActividadProyecto}
+          helperText={errors.ActividadProyecto?.message}
         />
 
         <TextField
@@ -972,28 +916,35 @@ export default function ReprogramarActividadEducativa() {
 
         {/* BOTONES */}
 
-        <Button
-          type="submit"
-          variant="contained"
-          fullWidth
-          sx={{ mt: 3 }}
-          disabled={isSubmitting || loadingSalas || loadingProyectos}
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 2,
+            mt: 3,
+          }}
         >
-          {isSubmitting ? (
-            <CircularProgress size={24} color="inherit" />
-          ) : (
-            'Guardar reprogramación'
-          )}
-        </Button>
+          <Button
+            variant="outlined"
+            disabled={isSubmitting}
+            onClick={() => navigate(`/education/activity-details/${id}`)}
+          >
+            Cancelar
+          </Button>
 
-        <Button
-          variant="outlined"
-          fullWidth
-          disabled={isSubmitting}
-          onClick={() => navigate(`/actividades-educativas/${id}`)}
-        >
-          Cancelar
-        </Button>
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={isSubmitting || loadingSalas}
+          >
+            {isSubmitting ? (
+              <CircularProgress size={24} color="inherit" />
+            ) : (
+              'Enviar'
+            )}
+          </Button>
+        </Box>
       </Box>
     </Box>
   );

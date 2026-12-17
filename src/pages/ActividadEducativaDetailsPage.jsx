@@ -210,7 +210,10 @@ export default function ActividadEducativaDetailsPage() {
 
   const inicio = actividad.timeSlot?.inicio;
   const fin = actividad.timeSlot?.fin;
-  const proyecto = actividad.proyectoVinculado;
+  const nombreProyecto =
+    actividad.actividadEducativa ??
+    actividad.actividadProyecto ??
+    actividad.proyectoVinculado?.nombre;
 
   const estaCancelada = actividad.estado?.toLowerCase() === 'cancelada';
 
@@ -263,11 +266,7 @@ export default function ActividadEducativaDetailsPage() {
 
         <DetailSection title="Proyecto vinculado">
           <DetailItem label="Nombre del proyecto">
-            {proyecto?.nombre}
-          </DetailItem>
-
-          <DetailItem label="Público del proyecto">
-            {proyecto?.publico}
+            {nombreProyecto}
           </DetailItem>
         </DetailSection>
 
@@ -277,7 +276,7 @@ export default function ActividadEducativaDetailsPage() {
               <Stack spacing={0.75}>
                 {actividad.salas.map((sala, index) => (
                   <Box
-                    key={sala.salaId ?? `sala-${index}`}
+                    key={sala.id ?? sala.salaId ?? `sala-${index}`}
                     sx={{
                       bgcolor: 'action.hover',
                       px: 1.5,
@@ -286,7 +285,7 @@ export default function ActividadEducativaDetailsPage() {
                     }}
                   >
                     <Typography variant="body2" fontWeight={600}>
-                      {sala.nombreSala}
+                      {sala.nombre ?? sala.nombreSala}
                     </Typography>
                   </Box>
                 ))}

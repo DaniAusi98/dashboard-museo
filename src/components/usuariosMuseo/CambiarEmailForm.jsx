@@ -17,7 +17,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import useNotifications from '../../components/hooks/notification/useNotifications';
+import useNotifications from '../hooks/notification/useNotifications';
 import { API_URL } from '../../services/api';
 import { authService } from '../../lib/auth';
 

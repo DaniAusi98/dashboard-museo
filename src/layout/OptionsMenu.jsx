@@ -29,6 +29,12 @@ export default function OptionsMenu({ onAction }) {
     setAnchorEl(null);
   };
 
+  const handleAccountAction = () => {
+    handleClose();
+    navigate('/mi-cuenta');
+    onAction?.();
+  };
+
   const handleAuthAction = () => {
     handleClose();
     if (isAuthenticated) {
@@ -49,7 +55,7 @@ export default function OptionsMenu({ onAction }) {
           <>
             <MenuItem onClick={handleClose}>Perfil</MenuItem>
 
-            <MenuItem onClick={handleClose}>Mi cuenta</MenuItem>
+            <MenuItem onClick={handleAccountAction}>Mi cuenta</MenuItem>
 
             <Divider />
 

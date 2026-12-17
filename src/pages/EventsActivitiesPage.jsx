@@ -1,5 +1,5 @@
-import EventsGridWrapper from "../components/events/EventsGridWrapper";
+import Eventos from '../components/events/Eventos';
 
 export default function EventsActivitiesPage() {
-  return <EventsGridWrapper />;
+  return <Eventos />;
 }

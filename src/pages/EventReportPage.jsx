@@ -1,5 +1,5 @@
-import EventsGridWrapper from '../components/events/EventsGridWrapper';
+import ReporteEvento from '../components/events/ReporteEvento';
 
 export default function EventReportPage() {
-  return <EventsGridWrapper />;
+  return <ReporteEvento />;
 }

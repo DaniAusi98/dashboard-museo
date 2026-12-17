@@ -264,7 +264,7 @@ export default function CreateClosingDay() {
                 }
                 sx={{ minWidth: 180 }}
               >
-                {guardando ? 'Guardando...' : 'Guardar día de cierre'}
+                {guardando ? 'Guardando...' : 'Enviar'}
               </Button>
             </Stack>
           </Stack>

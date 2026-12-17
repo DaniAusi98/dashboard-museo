@@ -124,7 +124,7 @@ const ResourcesList = () => {
             variant="contained"
             onClick={() => navigate('/roomsAndResources/create-resource')}
           >
-            Crear recurso
+            Nuevo recurso
           </Button>
         </Box>
       </Box>

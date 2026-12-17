@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import EditPersonalMuseoForm from '../components/museumStaff/EditPersonalMuseoForm';
+import EditPersonalMuseoForm from '../components/usuariosMuseo/EditPersonalMuseoForm';
 
 export default function EditPersonalMuseoPage() {
   const { id } = useParams();

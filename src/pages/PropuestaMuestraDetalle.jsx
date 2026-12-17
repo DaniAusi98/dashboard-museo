@@ -363,7 +363,7 @@ export default function PropuestaMuestraDetallesPage() {
         >
           <Button
             startIcon={<ArrowBackIcon />}
-            onClick={() => navigate('/eventProposal')}
+            onClick={() => navigate('/exhibition')}
           >
             Volver
           </Button>

@@ -44,7 +44,7 @@ const schema = z.object({
     'Seleccione un tipo de evento válido'
   ),
 
-  ProyectoVinculadaId: z.string().min(1, 'Seleccione un proyecto vinculado '),
+  ActividadProyecto: z.string().min(1, 'Ingrese el proyecto educativo'),
   InstitucionVinculada: z.string().min(1, 'Ingrese la institución vinculada'),
 
   PublicoObjetivo: z
@@ -107,9 +107,6 @@ export default function FormularioActividadEducativa() {
   const [recursosDisponibles, setRecursosDisponibles] = useState([]);
   const [mostrarSelectorRecursos, setMostrarSelectorRecursos] = useState(false);
 
-  const [proyectosEducativos, setProyectosEducativos] = useState([]);
-  const [loadingProyectos, setLoadingProyectos] = useState(true);
-
   const calendarRef = useRef(null);
   const notifications = useNotifications();
 
@@ -129,7 +126,7 @@ export default function FormularioActividadEducativa() {
     defaultValues: {
       Titulo: '',
       TipoActividadEducativa: '',
-      ProyectoVinculadaId: '',
+      ActividadProyecto: '',
       InstitucionVinculada: '',
       PublicoObjetivo: '',
       Observaciones: '',
@@ -171,34 +168,6 @@ export default function FormularioActividadEducativa() {
     };
 
     obtenerSalas();
-  }, []);
-
-  useEffect(() => {
-    const obtenerProyectosEducativos = async () => {
-      setLoadingProyectos(true);
-
-      try {
-        const response = await authService.authenticatedFetch(
-          `${API_URL}/api/v1/ActividadEducativa/proyectos-educativos`,
-          { method: 'GET' }
-        );
-
-        if (!response.ok) {
-          throw new Error('Error al obtener los proyectos educativos');
-        }
-
-        const result = await response.json();
-        setProyectosEducativos(result?.data ?? []);
-      } catch (error) {
-        console.error('Error obteniendo proyectos educativos:', error);
-        setProyectosEducativos([]);
-        notifications.error('No se pudieron obtener los proyectos educativos.');
-      } finally {
-        setLoadingProyectos(false);
-      }
-    };
-
-    obtenerProyectosEducativos();
   }, []);
 
   const handleSalaChange = (field, salaId) => {
@@ -365,7 +334,7 @@ export default function FormularioActividadEducativa() {
 
     formData.append('Titulo', data.Titulo);
     formData.append('TipoActividadEducativa', data.TipoActividadEducativa);
-    formData.append('ProyectoVinculadaId', data.ProyectoVinculadaId);
+    formData.append('ActividadProyecto', data.ActividadProyecto);
     formData.append('InstitucionVinculada', data.InstitucionVinculada);
     formData.append('PublicoObjetivo', data.PublicoObjetivo);
     formData.append('Observaciones', data.Observaciones || '');
@@ -415,13 +384,28 @@ export default function FormularioActividadEducativa() {
         throw new Error('Error al crear la actividad');
       }
 
-      const createdEvent = await response.json();
+      const createdActivity = await response.json();
 
       reset();
 
-      notifications.success('Actividad creada correctamente');
+      const activityId = createdActivity.id ?? createdActivity.Id;
 
-      navigate(`/actividades-educativas/${createdEvent.Id}`);
+      if (!activityId) {
+        notifications.error(
+          'La actividad se creó, pero no se recibió su identificador.'
+        );
+        return;
+      }
+
+      notifications.showAction(
+        'Actividad creada',
+        'La actividad se creó correctamente. ¿Quieres ver el detalle?',
+        {
+          severity: 'success',
+          actionText: 'Ver detalle',
+          onAction: () => navigate(`/education/activity-details/${activityId}`),
+        }
+      );
     } catch (error) {
       console.error('Error al crear la actividad:', error);
       notifications.error('No se pudo crear la actividad.');
@@ -504,38 +488,13 @@ export default function FormularioActividadEducativa() {
           )}
         />
 
-        <Controller
-          name="ProyectoVinculadaId"
-          control={control}
-          render={({ field }) => (
-            <FormControl
-              fullWidth
-              margin="normal"
-              error={!!errors.ProyectoVinculadaId}
-              disabled={loadingProyectos}
-            >
-              <FormLabel>Proyecto Educativo</FormLabel>
-
-              <Select {...field} value={field.value || ''}>
-                <MenuItem value="">
-                  <em>Seleccione un proyecto</em>
-                </MenuItem>
-
-                {proyectosEducativos.map((proyecto) => (
-                  <MenuItem
-                    key={proyecto.equipoTrabajoResponsable?.[0]?.proyectoId}
-                    value={proyecto.equipoTrabajoResponsable?.[0]?.proyectoId}
-                  >
-                    {proyecto.nombre}
-                  </MenuItem>
-                ))}
-              </Select>
-
-              <FormHelperText>
-                {errors.ProyectoVinculadaId?.message}
-              </FormHelperText>
-            </FormControl>
-          )}
+        <TextField
+          label="Proyecto Educativo"
+          fullWidth
+          margin="normal"
+          {...register('ActividadProyecto')}
+          error={!!errors.ActividadProyecto}
+          helperText={errors.ActividadProyecto?.message}
         />
 
         <TextField
@@ -554,6 +513,16 @@ export default function FormularioActividadEducativa() {
           {...register('PublicoObjetivo')}
           error={!!errors.PublicoObjetivo}
           helperText={errors.PublicoObjetivo?.message}
+        />
+
+        <TextField
+          label="Cantidad de asistentes"
+          type="number"
+          fullWidth
+          margin="normal"
+          {...register('CantidadAsistentes')}
+          error={!!errors.CantidadAsistentes}
+          helperText={errors.CantidadAsistentes?.message}
         />
 
         <TextField
@@ -712,7 +681,7 @@ export default function FormularioActividadEducativa() {
         >
           <AddIcon />
 
-          <Typography variant="body1">Solicitar recursos</Typography>
+          <Typography variant="body1">Agregar recursos</Typography>
         </Box>
 
         {mostrarSelectorRecursos && (
@@ -740,7 +709,7 @@ export default function FormularioActividadEducativa() {
           {isSubmitting ? (
             <CircularProgress size={24} color="inherit" />
           ) : (
-            'Crear actividad educativa'
+            'Enviar'
           )}
         </Button>
       </Box>
